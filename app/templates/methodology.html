@@ -204,6 +204,7 @@
 </section>
 
 
+
 <!-- ===== DEEP RESEARCH: START ===== -->
 <section class="card wide" data-cat="pcap_ics">
   <h2>PCAP / ICS: Verktøyoppsett</h2>
@@ -1181,7 +1182,7 @@ def jitter(csv, key):
 </tr>
 <tr>
 <td>UMAS-koder: 0x02 PLS-info, 0x04 status, 0x10/0x11/0x12 reservasjon, 0x20/0x21 minne-les/skriv, 0x30–0x32 nedlasting, 0x33–0x35 opplasting, 0x40 start, 0x41 stopp</td>
-<td><code>modbus.func_code == 90 &amp;&amp; tcp.payload[9] == 0x41</code> (bekreft offset på et eksempel)</td>
+<td><code>modbus.func_code == 90 &amp;&amp; tcp.payload[9] == 0x41</code> (offset sjekket: svarstatus 0xFE ligger på samme byte)</td>
 </tr>
 </tbody>
 </table>
@@ -1250,14 +1251,14 @@ def jitter(csv, key):
 <tbody>
 <tr>
 <td>Omron FINS</td>
-<td>UDP/TCP 9600 (ikke verifisert)</td>
+<td>UDP 9600 (sjekket). FINS/TCP starter med ASCII «FINS» og kan gå på andre porter (ICSC 2021: 1355–1359), bruk Decode As</td>
 <td><code>omron</code></td>
 <td>0401 RUN, 0402 STOP; 0102 skriv (ikke verifisert); minneområde DM 0x82, CIO 0xB0, WR 0xB1</td>
 <td>0501 controller data read → modell/versjon (<a target="_blank" rel="noopener noreferrer" href="https://app.unpkg.com/node-red-contrib-omron-fins@0.5.0/files/supported-fins-commands.md">FINS-kommandoer</a>)</td>
 </tr>
 <tr>
 <td>PROFINET</td>
-<td>0x8892 (ikke verifisert); CM over DCE/RPC UDP 34964 (ikke verifisert)</td>
+<td>0x8892; CM over DCE/RPC UDP 34964 (sjekket)</td>
 <td><code>pn_dcp</code>, <code>pn_rt</code>, <code>pn_io</code>, <code>pn_ptcp</code></td>
 <td>DCP Set NameOfStation/IP, Signal, Factory Reset (ikke verifisert)</td>
 <td>DCP Identify-svar: NameOfStation, vendor/device-ID, IP</td>
@@ -1271,14 +1272,14 @@ def jitter(csv, key):
 </tr>
 <tr>
 <td>IEEE C37.118</td>
-<td>TCP 4712 kmd/cfg; data UDP 4713 (ikke verifisert) (<a target="_blank" rel="noopener noreferrer" href="https://manualslib.com/manual/1320175/Abb-Rec670.html?page=108">ABB</a>)</td>
+<td>4712 over TCP og UDP (sjekket); UDP 4713 brukes også (<a target="_blank" rel="noopener noreferrer" href="https://manualslib.com/manual/1320175/Abb-Rec670.html?page=108">ABB</a>)</td>
 <td><code>synphasor</code></td>
 <td>CMD av/på (RTDOFF/RTDON), be om CFG/HDR</td>
 <td>CFG-2: stasjonsnavn, IDCODE, kanalnavn</td>
 </tr>
 <tr>
 <td>Beckhoff ADS/AMS</td>
-<td>TCP 48898, UDP 48899 discovery (ikke verifisert)</td>
+<td>TCP 48898, UDP 48899 discovery (sjekket)</td>
 <td><code>ams</code></td>
 <td>0x3 Write, 0x5 Write Control (Run/Stop), 0x9 ReadWrite (<a target="_blank" rel="noopener noreferrer" href="https://infosys.beckhoff.com/content/1033/tc3_ads_intro/115847307.html">Beckhoff</a>)</td>
 <td>0x1 Read Device Info; UDP-discovery gir vertsnavn/NetId</td>
@@ -1299,14 +1300,14 @@ def jitter(csv, key):
 </tr>
 <tr>
 <td>EtherCAT</td>
-<td>0x88A4 (ikke verifisert)</td>
+<td>0x88A4 (sjekket)</td>
 <td><code>ecat</code>, <code>ecat_mailbox</code>, <code>ethercat</code></td>
 <td>CoE SDO download, FoE firmware, EoE (ikke verifisert)</td>
 <td>CoE 0x1008–0x100A (ikke verifisert)</td>
 </tr>
 <tr>
 <td>POWERLINK</td>
-<td>0x88AB (ikke verifisert)</td>
+<td>0x88AB (sjekket)</td>
 <td><code>epl</code></td>
 <td>ASnd SDO-skriving, NMT reset/stop (ikke verifisert)</td>
 <td>IdentResponse (ikke verifisert)</td>
@@ -1344,7 +1345,7 @@ def jitter(csv, key):
 <td>TCP 2004, UDP 2005 (<a target="_blank" rel="noopener noreferrer" href="https://cimon.atlassian.net/wiki/x/3n9hp">CIMON</a>)</td>
 <td><code>xgt</code></td>
 <td>Skriv variabel, Run/Stop (ikke verifisert)</td>
-<td>«LSIS-XGT»-header (ikke verifisert)</td>
+<td>«LSIS-XGT»-header (sjekket)</td>
 </tr>
 <tr>
 <td>MQTT</td>
@@ -1750,6 +1751,7 @@ DissectorTable.get(&quot;tcp.port&quot;):add(N,p)
 <!-- ===== DEEP RESEARCH PICO crypto: END ===== -->
 
 
+
 <!-- ===================== REVERSING ===================== -->
 <section class="card wide" data-cat="reversing">
   <h2>Reverse engineering og pwn</h2>
@@ -1850,6 +1852,7 @@ DissectorTable.get(&quot;tcp.port&quot;):add(N,p)
 {% endraw %}
 </section>
 <!-- ===== DEEP RESEARCH PICO reversing: END ===== -->
+
 
 
 <!-- ===================== FORENSICS ===================== -->
@@ -2010,6 +2013,7 @@ DissectorTable.get(&quot;tcp.port&quot;):add(N,p)
 {% endraw %}
 </section>
 <!-- ===== DEEP RESEARCH PICO other: END ===== -->
+
 
 
 </div>
