@@ -24,19 +24,19 @@
 <section class="card wide" data-cat="generelt">
   <h2>Hurtig-triage: signal til kategori</h2>
   <table>
-    <thead><tr><th>Signal du ser</th><th>Kategori</th><th>Første verktøy</th></tr></thead>
+    <thead><tr><th>Signal du ser</th><th>Kategori</th><th>Første verktøy</th><th>Eksempel på bruk</th></tr></thead>
     <tbody>
-      <tr><td>Bilde, lyd eller mediefil</td><td>Forensics</td><td>aperisolve, Sonic Visualiser, binwalk</td></tr>
-      <tr><td>Ukjent filtype, rar header</td><td>Forensics</td><td>xxd, file, binwalk</td></tr>
-      <tr><td>Base64/hex, flere lag koding</td><td>Krypto</td><td>CyberChef, xxd, strings</td></tr>
-      <tr><td>Nøkkel + kryptert fil, ransomware</td><td>Krypto</td><td>XOR, known-plaintext</td></tr>
-      <tr><td>Hash eller passordbeskyttet fil</td><td>Annet</td><td>hashcat, John the Ripper</td></tr>
-      <tr><td>Binær du skal forstå (ikke nettverk)</td><td>Reversing</td><td>Ghidra, gdb, strings</td></tr>
-      <tr><td>Nettside, skjema, parametere i URL</td><td>Web</td><td>Burp Suite, devtools</td></tr>
-      <tr><td>IP + port, binær, <code>nc host port</code></td><td>Reversing</td><td>pwntools, gdb, checksec</td></tr>
-      <tr><td>Industriell pcap, PLS/SCADA</td><td>PCAP/ICS</td><td>Wireshark (ICS-filter), pymodbus</td></tr>
-      <tr><td>Minnedump (.raw/.mem/.vmem)</td><td>Forensics</td><td>Volatility</td></tr>
-      <tr><td>Navn, bilde, konto, sted å spore</td><td>Annet</td><td>reverse image search, exiftool, Sherlock</td></tr>
+      <tr><td>Bilde, lyd eller mediefil</td><td>Forensics</td><td>aperisolve, Sonic Visualiser, binwalk</td><td>Last opp på aperisolve.com, eller kjør <code>binwalk -e bilde.png</code></td></tr>
+      <tr><td>Ukjent filtype, rar header</td><td>Forensics</td><td>xxd, file, binwalk</td><td><code>file myst</code>, så <code>xxd myst</code> og sammenlign magic bytes</td></tr>
+      <tr><td>Base64/hex, flere lag koding</td><td>Krypto</td><td>CyberChef, xxd, strings</td><td>Lim inn i CyberChef og kjør «Magic»</td></tr>
+      <tr><td>Nøkkel + kryptert fil, ransomware</td><td>Krypto</td><td>XOR, known-plaintext</td><td>Regn <code>kjent XOR kryptert = nøkkel</code>, dekrypter så målfilen</td></tr>
+      <tr><td>Hash eller passordbeskyttet fil</td><td>Annet</td><td>hashcat, John the Ripper</td><td><code>zip2john f.zip &gt; h</code>, så <code>john --wordlist=rockyou.txt h</code></td></tr>
+      <tr><td>Binær du skal forstå (ikke nettverk)</td><td>Reversing</td><td>Ghidra, gdb, strings</td><td>Åpne i Ghidra, finn main og sjekken; <code>strings bin</code></td></tr>
+      <tr><td>Nettside, skjema, parametere i URL</td><td>Web</td><td>Burp Suite, devtools</td><td>Sett nettleseren bak Burp, intercept og endre forespørselen</td></tr>
+      <tr><td>IP + port, binær, <code>nc host port</code></td><td>Reversing</td><td>pwntools, gdb, checksec</td><td><code>checksec bin</code>, koble med <code>nc host port</code>, skriv pwntools-exploit</td></tr>
+      <tr><td>Industriell pcap, PLS/SCADA</td><td>PCAP/ICS</td><td>Wireshark (ICS-filter), pymodbus</td><td>Åpne pcap, filter <code>modbus</code>, se etter skrivekommandoer</td></tr>
+      <tr><td>Minnedump (.raw/.mem/.vmem)</td><td>Forensics</td><td>Volatility</td><td><code>vol -f dump.raw windows.pstree</code></td></tr>
+      <tr><td>Navn, bilde, konto, sted å spore</td><td>Annet</td><td>reverse image search, exiftool, Sherlock</td><td><code>exiftool bilde.jpg</code>, så <code>sherlock brukernavn</code></td></tr>
     </tbody>
   </table>
 </section>
@@ -74,8 +74,8 @@
 </section>
 
 <section class="card wide" data-cat="pcap_ics">
-  <h2>PCAP / ICS (OT)</h2>
-  <p>Industriell trafikkanalyse. Finn baselinen (normal polling), let etter avviket.</p>
+  <h2>PCAP / ICS: oversikt og protokoller</h2>
+  <p>Industriell trafikkanalyse av styresystemer (PLS, RTU, HMI, SCADA). Finn baselinen (normal polling), let etter avviket. Angrepene er ofte enkle (replay, command injection) — det vanskelige er å forstå protokollen.</p>
   <table>
     <thead><tr><th>Protokoll</th><th>Port</th><th>Wireshark-filter</th></tr></thead>
     <tbody>
@@ -88,9 +88,42 @@
       <tr><td>BACnet</td><td>47808/UDP</td><td><code>bacnet</code></td></tr>
     </tbody>
   </table>
-  <div class="startbox"><strong>Steg</strong>
-    <p>Protocol Hierarchy, så Conversations, så filtrer protokollen, så finn avvikende skrive-/trip-/stopp-kommando, og les verdifeltet.</p></div>
-  <p class="muted">Verktøy: Wireshark/tshark, pymodbus, Scapy.</p>
+  <div class="startbox"><strong>Fire oppgavetyper</strong>
+    <ol class="steps">
+      <li>Protokoll-/trafikkanalyse — finn den avvikende kommandoen i en pcap.</li>
+      <li>Web mot HMI/SCADA — ofte Windows (WinCC), eksponerte prosjektfiler, path traversal, svake passord.</li>
+      <li>Firmware-reversing — PLS-/enhets-firmware, ofte på RTOS som VxWorks.</li>
+      <li>PLS-logikk — IEC 61131-3 (ladder, structured text).</li>
+    </ol></div>
+</section>
+
+<section class="card wide" data-cat="pcap_ics">
+  <h2>PCAP / ICS: Wireshark og funksjonskoder</h2>
+  <div class="startbox"><strong>Wireshark-arbeidsflyt</strong>
+    <ol class="steps">
+      <li>Statistics, Protocol Hierarchy — hvilke protokoller finnes.</li>
+      <li>Statistics, Conversations — hvem snakker med hvem.</li>
+      <li>Filtrer protokollen og se på funksjonskoden.</li>
+      <li>Follow TCP/UDP Stream for å lese payload.</li>
+      <li>Baseline vs avvik: finn den ene pakken som skiller seg ut.</li>
+      <li>Les verdifeltet; flagget kan ligge som ASCII i et register (konverter hex til ASCII).</li>
+    </ol></div>
+  <ul>
+    <li><strong>Modbus funksjonskoder:</strong> FC1 Read Coils, FC2 Read Discrete Inputs, FC3 Read Holding Registers, FC4 Read Input Registers, FC5/6 Write Single Coil/Register, FC15/16 Write Multiple. Skrivekommandoene (5/6/15/16) er ofte der angrepet eller flagget ligger.</li>
+    <li><strong>DNP3:</strong> SELECT så OPERATE; «Trip/Close»-kontrollkode (Trip = 2). Filter <code>dnp3</code>.</li>
+    <li><strong>S7comm:</strong> les/skriv av DB og merker; se på ROSCTR og funksjon. Filter <code>s7comm</code>.</li>
+  </ul>
+</section>
+
+<section class="card wide" data-cat="pcap_ics">
+  <h2>PCAP / ICS: firmware og PLS-logikk</h2>
+  <ul>
+    <li><strong>Firmware:</strong> <code>binwalk -e</code> for å pakke ut (se etter squashfs-filsystem og RTOS som VxWorks/uC-OS); Ghidra/IDA — let etter hardkodede nøkler, bakdører og kjente CVE-er; QEMU (ARM/MIPS) for dynamisk analyse.</li>
+    <li><strong>PLS-logikk:</strong> IEC 61131-3 (ladder diagram, structured text, function block). Siemens: TIA Portal eller prosjektfiler — les logikken eller simuler for å finne utgangsverdien som danner flagget.</li>
+    <li><strong>Hardware/signal:</strong> rå SPI/UART/I2C — dekod med Saleae Logic.</li>
+    <li><strong>Øve:</strong> Conpot, ICSsim, GRFICS, og ICS-PCAP-samlinger (som katalogen din bruker).</li>
+  </ul>
+  <p class="muted">Verktøy: Wireshark/tshark, pymodbus, Scapy, binwalk, Ghidra, Saleae Logic.</p>
 </section>
 
 <section class="card wide" data-cat="web">
