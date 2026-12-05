@@ -186,6 +186,10 @@ def create_app(data_dir: str | None = None) -> Flask:
     def reminder_page():
         return render_template("reminder.html", days=intro.WEEKDAYS)
 
+    @app.get("/methodology")
+    def methodology_page():
+        return render_template("methodology.html")
+
     @app.get("/reminder.ics")
     def reminder_ics():
         """Gjentakende kalenderhendelse med varsel. Importeres i telefonens kalender; appen sender ingenting selv."""

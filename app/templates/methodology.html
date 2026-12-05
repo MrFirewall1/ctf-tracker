@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% block title %}Metodikk · CTF-tracker{% endblock %}
+{% block content %}
+<div class="hero">
+  <div class="eyebrow">Jukselapp</div>
+  <h1>Metodikk</h1>
+  <p>Filtrerbar jukselapp. Hak av kategoriene du vil se, eller søk.</p>
+</div>
+
+<div class="filters" id="methodology-filters">
+  <input id="methodology-search" type="search" placeholder="Søk …" autocomplete="off">
+  <label><input type="checkbox" value="generelt" checked> Generelt</label>
+  <label><input type="checkbox" value="pcap_ics" checked> PCAP/ICS</label>
+  <label><input type="checkbox" value="web" checked> Web</label>
+  <label><input type="checkbox" value="crypto" checked> Krypto</label>
+  <label><input type="checkbox" value="reversing" checked> Reversing</label>
+  <label><input type="checkbox" value="forensics" checked> Forensics</label>
+  <label><input type="checkbox" value="other" checked> Annet</label>
+  <span class="pill" id="methodology-count" role="status"></span>
+</div>
+
+<div class="grid" id="methodology-cards">
+
+<section class="card wide" data-cat="generelt">
+  <h2>Hurtig-triage: signal til kategori</h2>
+  <table>
+    <thead><tr><th>Signal du ser</th><th>Kategori</th><th>Første verktøy</th></tr></thead>
+    <tbody>
+      <tr><td>Bilde, lyd eller mediefil</td><td>Forensics</td><td>aperisolve, Sonic Visualiser, binwalk</td></tr>
+      <tr><td>Ukjent filtype, rar header</td><td>Forensics</td><td>xxd, file, binwalk</td></tr>
+      <tr><td>Base64/hex, flere lag koding</td><td>Krypto</td><td>CyberChef, xxd, strings</td></tr>
+      <tr><td>Nøkkel + kryptert fil, ransomware</td><td>Krypto</td><td>XOR, known-plaintext</td></tr>
+      <tr><td>Hash eller passordbeskyttet fil</td><td>Annet</td><td>hashcat, John the Ripper</td></tr>
+      <tr><td>Binær du skal forstå (ikke nettverk)</td><td>Reversing</td><td>Ghidra, gdb, strings</td></tr>
+      <tr><td>Nettside, skjema, parametere i URL</td><td>Web</td><td>Burp Suite, devtools</td></tr>
+      <tr><td>IP + port, binær, <code>nc host port</code></td><td>Reversing</td><td>pwntools, gdb, checksec</td></tr>
+      <tr><td>Industriell pcap, PLS/SCADA</td><td>PCAP/ICS</td><td>Wireshark (ICS-filter), pymodbus</td></tr>
+      <tr><td>Minnedump (.raw/.mem/.vmem)</td><td>Forensics</td><td>Volatility</td></tr>
+      <tr><td>Navn, bilde, konto, sted å spore</td><td>Annet</td><td>reverse image search, exiftool, Sherlock</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="card wide" data-cat="generelt">
+  <h2>Generell sløyfe</h2>
+  <ol class="steps">
+    <li>Les oppgaveteksten nøye (ord som «hidden», «key», navn er ofte pekere).</li>
+    <li>Identifiser hva du har (fil, URL, IP+port, hash) og legg hver fil i egen mappe.</li>
+    <li>Rekognoser før du angriper (file/strings/xxd/binwalk, nmap, nettleser).</li>
+    <li>Dann én hypotese om kategori og teknikk.</li>
+    <li>Test billigste/automatiske hypotese først.</li>
+    <li>Noter alt du prøver.</li>
+    <li>Står du fast: bytt verktøy eller abstraksjonsnivå.</li>
+    <li>Kjenn flaggformatet og grep etter det: <code>grep -ria 'flag{' .</code></li>
+  </ol>
+</section>
+
+<section class="card wide" data-cat="generelt">
+  <h2>Ressurser</h2>
+  <table>
+    <thead><tr><th>Ressurs</th><th>Hva</th><th>Lenke</th></tr></thead>
+    <tbody>
+      <tr><td>HackTricks</td><td>Oppskriftsbok for pentest/CTF</td><td><a href="https://book.hacktricks.xyz" target="_blank" rel="noopener noreferrer">book.hacktricks.xyz</a></td></tr>
+      <tr><td>GTFOBins</td><td>Unix-binaries for privesc</td><td><a href="https://gtfobins.github.io" target="_blank" rel="noopener noreferrer">gtfobins.github.io</a></td></tr>
+      <tr><td>LOLBAS</td><td>Windows-binaries</td><td><a href="https://lolbas-project.github.io" target="_blank" rel="noopener noreferrer">lolbas-project.github.io</a></td></tr>
+      <tr><td>CyberChef</td><td>Koding/dekoding/krypto</td><td><a href="https://gchq.github.io/CyberChef" target="_blank" rel="noopener noreferrer">gchq.github.io/CyberChef</a></td></tr>
+      <tr><td>Aperisolve</td><td>Bilde-steganografi</td><td><a href="https://aperisolve.com" target="_blank" rel="noopener noreferrer">aperisolve.com</a></td></tr>
+      <tr><td>dcode.fr</td><td>Klassiske chiffer</td><td><a href="https://www.dcode.fr" target="_blank" rel="noopener noreferrer">dcode.fr</a></td></tr>
+      <tr><td>pwntools</td><td>Pwn-rammeverk</td><td><a href="https://docs.pwntools.com" target="_blank" rel="noopener noreferrer">docs.pwntools.com</a></td></tr>
+      <tr><td>Volatility 3</td><td>Minneforensikk</td><td><a href="https://github.com/volatilityfoundation/volatility3" target="_blank" rel="noopener noreferrer">volatilityfoundation</a></td></tr>
+      <tr><td>CrackStation</td><td>Hash-oppslag</td><td><a href="https://crackstation.net" target="_blank" rel="noopener noreferrer">crackstation.net</a></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="card wide" data-cat="pcap_ics">
+  <h2>PCAP / ICS (OT)</h2>
+  <p>Industriell trafikkanalyse. Finn baselinen (normal polling), let etter avviket.</p>
+  <table>
+    <thead><tr><th>Protokoll</th><th>Port</th><th>Wireshark-filter</th></tr></thead>
+    <tbody>
+      <tr><td>Modbus/TCP</td><td>502</td><td><code>modbus</code></td></tr>
+      <tr><td>DNP3</td><td>20000</td><td><code>dnp3</code></td></tr>
+      <tr><td>S7comm (Siemens)</td><td>102</td><td><code>s7comm</code></td></tr>
+      <tr><td>EtherNet/IP + CIP</td><td>44818</td><td><code>enip</code> / <code>cip</code></td></tr>
+      <tr><td>MMS (IEC 61850)</td><td>102</td><td><code>mms</code></td></tr>
+      <tr><td>OPC UA</td><td>4840</td><td><code>opcua</code></td></tr>
+      <tr><td>BACnet</td><td>47808/UDP</td><td><code>bacnet</code></td></tr>
+    </tbody>
+  </table>
+  <div class="startbox"><strong>Steg</strong>
+    <p>Protocol Hierarchy, så Conversations, så filtrer protokollen, så finn avvikende skrive-/trip-/stopp-kommando, og les verdifeltet.</p></div>
+  <p class="muted">Verktøy: Wireshark/tshark, pymodbus, Scapy.</p>
+</section>
+
+<section class="card wide" data-cat="web">
+  <h2>Web</h2>
+  <table>
+    <thead><tr><th>Sårbarhet</th><th>Tegn</th><th>Prøv</th></tr></thead>
+    <tbody>
+      <tr><td>LFI</td><td>fil lastes via parameter</td><td><code>?page=../../../../etc/passwd</code> ; <code>php://filter/convert.base64-encode/resource=index.php</code></td></tr>
+      <tr><td>SQL-injection</td><td>apostrof gir feil</td><td><code>' OR 1=1 -- </code></td></tr>
+      <tr><td>IDOR</td><td>id i URL</td><td>bytt <code>id=1</code> til <code>id=2</code></td></tr>
+      <tr><td>Command injection</td><td>felt kjører kommando</td><td><code>; id</code> (eller pipe til <code>whoami</code>)</td></tr>
+    </tbody>
+  </table>
+  <div class="startbox"><strong>Steg</strong>
+    <p>Kildekode + Network/Storage, så list alle input (skjema, URL, cookies, headere), så Burp intercept/Repeater og test ett om gangen. Alt klienten sender kan forfalskes.</p></div>
+</section>
+
+<section class="card wide" data-cat="crypto">
+  <h2>Krypto</h2>
+  <div class="startbox"><strong>Steg</strong>
+    <p>Identifiser format (hex/base64/base32), så CyberChef «Magic», så spør hva som er feil i BRUKEN, ikke algoritmen.</p></div>
+  <ul>
+    <li><strong>XOR:</strong> padding med nuller gir at nøkkelen lyser gjennom; kjent tekst gir kjent XOR ciphertext = nøkkel.</li>
+    <li><strong>Known-plaintext/ransomware:</strong> lag fil med kjent innhold av samme type, finn nøkkelen, dekrypter målfilen.</li>
+    <li><strong>RSA med svake parametere:</strong> RsaCtfTool. <strong>Klassiske chiffer:</strong> dcode.fr.</li>
+  </ul>
+  <p class="muted">Verktøy: CyberChef, pycryptodome, hashcat/john.</p>
+</section>
+
+<section class="card wide" data-cat="reversing">
+  <h2>Reverse engineering og pwn</h2>
+  <table>
+    <thead><tr><th>Type</th><th>Verktøy</th></tr></thead>
+    <tbody>
+      <tr><td>Statisk</td><td>Ghidra, IDA, objdump</td></tr>
+      <tr><td>Dynamisk</td><td>gdb (pwndbg/GEF), x64dbg</td></tr>
+      <tr><td>.NET / Java / pyc</td><td>dnSpy, jadx, decompyle3</td></tr>
+      <tr><td>Pakket (UPX)</td><td><code>upx -d</code></td></tr>
+      <tr><td>Trace</td><td>ltrace, strace</td></tr>
+    </tbody>
+  </table>
+  <div class="startbox"><strong>Steg</strong>
+    <p>file/strings (i isolert VM), så checksec, så finn main og sjekken i Ghidra, så les verdiene i gdb, og jobb bakover fra sammenligningen.</p></div>
+  <p><strong>Pwn:</strong> buffer overflow, finn offset med <code>cyclic</code>, overskriv returadresse med pwntools (<code>p32</code>/<code>p64</code>).</p>
+</section>
+
+<section class="card wide" data-cat="forensics">
+  <h2>Forensics og steg</h2>
+  <h3>Magiske tall (hex)</h3>
+  <table>
+    <thead><tr><th>Type</th><th>Hex</th></tr></thead>
+    <tbody>
+      <tr><td>PNG</td><td><code>89 50 4E 47</code></td></tr>
+      <tr><td>JPG</td><td><code>FF D8 FF</code></td></tr>
+      <tr><td>GIF</td><td><code>47 49 46 38</code></td></tr>
+      <tr><td>PDF</td><td><code>25 50 44 46</code></td></tr>
+      <tr><td>ZIP/Office</td><td><code>50 4B 03 04</code></td></tr>
+      <tr><td>ELF</td><td><code>7F 45 4C 46</code></td></tr>
+      <tr><td>PE (exe)</td><td><code>4D 5A</code></td></tr>
+      <tr><td>gzip</td><td><code>1F 8B</code></td></tr>
+    </tbody>
+  </table>
+  <div class="startbox"><strong>Steg</strong>
+    <p>Hash, så file/strings/exiftool, så binwalk (<code>-e</code>), og reparer feil header med xxd.</p></div>
+  <ul>
+    <li><strong>Bilder:</strong> Aperisolve, zsteg, steghide, stegsolve.</li>
+    <li><strong>Lyd:</strong> spektrogram i Audacity/Sonic Visualiser, sjekk kanaler.</li>
+    <li><strong>Minne:</strong> Volatility 3 (pslist, pstree, netscan, cmdline, dumpfiles).</li>
+  </ul>
+</section>
+
+<section class="card wide" data-cat="other">
+  <h2>Annet: passord, OSINT, privesc</h2>
+  <h3>Passord/hash</h3>
+  <table>
+    <thead><tr><th>Modus (hashcat -m)</th><th>Hash</th></tr></thead>
+    <tbody>
+      <tr><td><code>0</code></td><td>MD5</td></tr>
+      <tr><td><code>100</code></td><td>SHA1</td></tr>
+      <tr><td><code>1400</code></td><td>SHA256</td></tr>
+      <tr><td><code>1800</code></td><td>sha512crypt</td></tr>
+      <tr><td><code>3200</code></td><td>bcrypt</td></tr>
+      <tr><td><code>22000</code></td><td>WPA</td></tr>
+    </tbody>
+  </table>
+  <div class="startbox"><strong>Steg</strong>
+    <p>hashid, så *2john (zip2john, ssh2john), så rockyou + best64.rule (hashcat/john).</p></div>
+  <ul>
+    <li><strong>OSINT:</strong> exiftool (GPS), reverse image search (Yandex/Lens), Sherlock (brukernavn), Wayback Machine.</li>
+    <li><strong>Privesc:</strong> <code>sudo -l</code> og SUID (<code>find / -perm -4000</code>), så slå opp på GTFOBins; linpeas/winpeas.</li>
+    <li><strong>Jail:</strong> omgå blacklists med <code>__import__</code>/<code>getattr</code>.</li>
+  </ul>
+</section>
+
+</div>
+<p class="muted" id="methodology-empty" hidden>Ingen kort matcher filteret.</p>
+
+<script>
+(function () {
+  var search = document.getElementById("methodology-search");
+  var boxes = document.querySelectorAll("#methodology-filters input[type=checkbox]");
+  var cards = document.querySelectorAll("#methodology-cards > [data-cat]");
+  var count = document.getElementById("methodology-count");
+  var empty = document.getElementById("methodology-empty");
+  function apply() {
+    var on = {}, q = search.value.trim().toLowerCase(), shown = 0;
+    boxes.forEach(function (b) { on[b.value] = b.checked; });
+    cards.forEach(function (c) {
+      var vis = !!on[c.dataset.cat] && (!q || c.textContent.toLowerCase().indexOf(q) !== -1);
+      c.hidden = !vis;
+      if (vis) shown++;
+    });
+    count.textContent = shown + " vist";
+    empty.hidden = shown !== 0;
+  }
+  search.addEventListener("input", apply);
+  boxes.forEach(function (b) { b.addEventListener("change", apply); });
+  apply();
+})();
+</script>
+{% endblock %}
