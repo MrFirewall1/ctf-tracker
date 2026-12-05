@@ -203,6 +203,1404 @@
   </ul>
 </section>
 
+
+<!-- ===== DEEP RESEARCH: START ===== -->
+<section class="card wide" data-cat="pcap_ics">
+  <h2>PCAP / ICS: Verktøyoppsett</h2>
+{% raw %}
+<p><strong>Arbeidsflyt:</strong> installer tshark i WSL → sjekk feltnavn lokalt → Pcapper som første gjennomgang → bekreft alt i Wireshark/tshark.</p>
+<pre><code class="language-bash">sudo apt update &amp;&amp; sudo apt install -y tshark wireshark-common   # gir tshark, capinfos, editcap, mergecap
+tshark -v                                   # versjon avgjør feltnavn (se under)
+tshark -G fields | grep -i func_code        # sjekk at et felt finnes i din versjon
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Versjonsfelle</th>
+<th>Felt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Modbus-responstid</td>
+<td><code>modbus.response_time</code> (3.0+), <code>modbus.request_frame</code> (2.0+) (<a target="_blank" rel="noopener noreferrer" href="https://www.wireshark.org/docs/dfref/m/modbus.html">dfref modbus</a>)</td>
+</tr>
+<tr>
+<td>Modbus-unntak som bool</td>
+<td><code>modbus.exception</code> (4.6+); ellers <code>modbus.exception_code</code></td>
+</tr>
+<tr>
+<td>MMS item-ID</td>
+<td><code>mms.itemId</code> til og med 4.4.x, så <code>mms.objectName_domain_specific_itemId</code> fra 4.6 (<a target="_blank" rel="noopener noreferrer" href="https://www.wireshark.org/docs/dfref/m/mms.html">dfref mms</a>)</td>
+</tr>
+<tr>
+<td>GOOSE test/sim</td>
+<td><code>goose.test</code> bare til 3.2.18; nyere bruker <code>goose.simulation</code> (<a target="_blank" rel="noopener noreferrer" href="https://www.wireshark.org/docs/dfref/g/goose.html">dfref goose</a>)</td>
+</tr>
+<tr>
+<td>Legacy Modbus</td>
+<td><code>mbtcp.modbus.*</code> er gamle navn (1.x) – bruk <code>modbus.*</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>tshark-grunnmønstre</strong> (<a target="_blank" rel="noopener noreferrer" href="https://www.wireshark.org/docs/man-pages/tshark.html">tshark man</a>):</p>
+<table>
+<thead>
+<tr>
+<th>Behov</th>
+<th>Kommando</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Kun statistikk</td>
+<td><code>-q -z &lt;tap&gt;</code></td>
+</tr>
+<tr>
+<td>Protokollhierarki</td>
+<td><code>-z io,phs</code></td>
+</tr>
+<tr>
+<td>Samtaler/endepunkter</td>
+<td><code>-z conv,eth|ip|tcp|udp|dnp3</code>, <code>-z endpoints,ip</code></td>
+</tr>
+<tr>
+<td>Ekspertinfo</td>
+<td><code>-z expert,warn</code> / <code>-z expert,error,"tcp.port==502"</code></td>
+</tr>
+<tr>
+<td>Tidsserie</td>
+<td><code>-z io,stat,1,"filter1","filter2"</code>; funksjoner <code>COUNT/SUM/MIN/MAX/AVG(felt)felt</code></td>
+</tr>
+<tr>
+<td>Felteksport</td>
+<td><code>-T fields -e felt -E header=y -E separator=, -E occurrence=a -E aggregator=,</code></td>
+</tr>
+<tr>
+<td>Rå hex av felt</td>
+<td><code>-e @felt</code></td>
+</tr>
+<tr>
+<td>To-pass (deltaer, respons-referanser)</td>
+<td><code>-2 -R "filter"</code></td>
+</tr>
+<tr>
+<td>Følg strøm</td>
+<td><code>-z follow,tcp,raw|ascii|hex,&lt;stream&gt;</code></td>
+</tr>
+</tbody>
+</table>
+<p>Det finnes <strong>ingen Modbus- eller DNP3-SRT-tap</strong>. <code>-z srt</code> gjelder bare smb, dcerpc, icmp, snmp og lignende, så bruk <code>modbus.response_time</code> i stedet (<a target="_blank" rel="noopener noreferrer" href="https://www.wireshark.org/docs/man-pages/tshark.html">tshark man</a>).</p>
+<p><strong>Pcapper</strong> installeres fra kildekode, ikke PyPI (<a target="_blank" rel="noopener noreferrer" href="https://github.com/Zious11/pcapper">Zious11/pcapper</a>):</p>
+<pre><code class="language-bash">git clone https://github.com/Zious11/pcapper &amp;&amp; cd pcapper
+pip install -r requirements.txt            # Python 3.9+; libpcap/Npcap trengs for --bpf
+python -m pcapper --help                   # ALLTID: README beskriver ikke de fleste flagg
+python -m pcapper cap.pcap --ot-commands --modbus --s7 --dnp3 --iec104
+python -m pcapper a.pcap b.pcapng dir/ --summarize --timeline -ip 10.0.0.5
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Formål</th>
+<th>Flagg som finnes i README</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OT-protokoller</td>
+<td><code>--bacnet --cip --coap --crimson --csp --df1 --dnp3 --enip --ethercat --fins --goose --hart --honeywell --iccp --iec101-103 --iec104 --lldp --melsec --mms --modbus --modicon --mqtt --niagara --odesys --opc --pccc --pcworx --prconos --profinet --ptp --s7 --srtp --sv --yokogawa</code></td>
+</tr>
+<tr>
+<td>Kontrollkommandoer</td>
+<td><code>--ot-commands</code> (skriv, nedlasting, start/stopp), <code>--ot-commands-fast</code>, <code>--ot-commands-sessions N</code>, <code>--ot-commands-config fil.yaml</code> (<code>write_markers</code>, <code>protocol_markers</code>), <code>--timeline-bins N</code></td>
+</tr>
+<tr>
+<td>Flaggjakt</td>
+<td><code>--strings</code>, <code>--search &lt;tekst&gt;</code>, <code>--follow</code>, <code>--files</code>/<code>--extract</code>, <code>--creds</code>, <code>--secrets</code>/<code>--show-secrets</code>, <code>--ctf</code> (udokumentert)</td>
+</tr>
+<tr>
+<td>Identitet</td>
+<td><code>--hosts --hostname --hostdetails --lldp --dhcp</code></td>
+</tr>
+<tr>
+<td>Avgrensning/eksport</td>
+<td><code>--time-start/--time-end</code>, <code>--csv/--json/--sqlite</code>, <code>--summarize</code>, <code>--self-check</code>, <code>--list-plugins</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>--overview</code> står <strong>ikke</strong> i README. Hvis hintene bruker det, sjekk <code>--help</code> (ikke verifisert). <code>-vt</code> trenger <code>VT_API_KEY</code> og sender hasher ut, så ikke bruk det på oppgavedata. Alternativer er ot-pcap-triage (<code>pipx install ot-pcap-triage</code>, bygget på tshark) (<a target="_blank" rel="noopener noreferrer" href="https://pypi.org/project/ot-pcap-triage/">PyPI</a>) og Zeek med CISA ICSNPP for store opptak (<a target="_blank" rel="noopener noreferrer" href="https://github.com/cisagov/ICSNPP">ICSNPP</a>).</p>
+<p><strong>Store eller oppdelte opptak</strong> (<a target="_blank" rel="noopener noreferrer" href="https://www.wireshark.org/docs/man-pages/editcap.html">editcap man</a>):</p>
+<pre><code class="language-bash">capinfos -T -a -e -c -u *.pcap                 # første/siste tid, antall, varighet per fil
+mergecap -w all.pcapng ring_*.pcap             # kronologisk fletting (-a = bare konkatener)
+editcap -c 100000 big.pcap part.pcap           # del etter antall pakker
+editcap -i 60 big.pcap min.pcap                # del i 60 s-filer
+editcap -A &quot;2018-05-10 14:00:00&quot; -B &quot;2018-05-10 14:10:00&quot; big.pcap vindu.pcap
+editcap -t -10800 inn.pcap ut.pcap             # flytt tid (tidssonefiks; fortegn etter behov)
+editcap -D 5 inn.pcap dedup.pcap               # dedup SPAN-kopier – kan skjule MITM-videresending!
+tshark -r big.pcap -Y &quot;tcp.port==502&quot; -w modbus.pcap
+</code></pre>
+{% endraw %}
+</section>
+
+<section class="card wide" data-cat="pcap_ics">
+  <h2>PCAP / ICS: ICS-angrepsanalyse mot baseline</h2>
+{% raw %}
+<p><strong>Arbeidsflyt:</strong>
+1. Triage med <code>capinfos</code>, <code>io,phs</code>, <code>conv</code> og <code>expert</code>.
+2. Finn et angrepsfritt vindu (datasettets baseline-fil eller starten av opptaket).
+3. Lag normalsettet {talker-par, (unit, FC, ref, count), periode ± jitter, TTL og MAC per IP, responstid}.
+4. Diff angrepsopptaket mot settet.
+5. Kategoriser treffene med signaturtabellen.
+6. Verifiser mot labels.</p>
+<p>ICS-polling er svært periodisk. ELEGANT-testbedet poller for eksempel hvert 100 ms (<a target="_blank" rel="noopener noreferrer" href="https://ar5iv.labs.arxiv.org/html/2103.09380">ELEGANT</a>), og GOOSE sendes omtrent 1/s i ro (<a target="_blank" rel="noopener noreferrer" href="https://github.com/smartgridadsc/IEC61850SecurityDataset">ADSC</a>). Avvik fra perioden er derfor sterke spor.</p>
+<pre><code class="language-bash"># Triage
+capinfos -A f.pcap
+tshark -r f.pcap -q -z io,phs -z conv,ip -z conv,tcp -z endpoints,ip -z expert,warn
+# Modbus-forespørsler per (src,dst,unit,FC)
+tshark -r f.pcap -Y &quot;modbus &amp;&amp; tcp.dstport==502&quot; -T fields -e ip.src -e ip.dst -e mbtcp.unit_id -e modbus.func_code | sort | uniq -c | sort -rn
+# Registerområder som faktisk polles
+tshark -r f.pcap -Y &quot;modbus &amp;&amp; tcp.dstport==502&quot; -T fields -e ip.src -e modbus.func_code -e modbus.reference_num -e modbus.word_cnt | sort | uniq -c
+# Unntak per server
+tshark -r f.pcap -Y &quot;modbus &amp;&amp; tcp.srcport==502&quot; -T fields -e ip.src -e modbus.func_code -e modbus.exception_code | sort | uniq -c
+# Pollingperiode/jitter for én strøm (eksporter epoch og regn diff selv – mest robust)
+tshark -r f.pcap -2 -R &quot;ip.src==HMI &amp;&amp; ip.dst==PLC &amp;&amp; modbus.func_code==3 &amp;&amp; tcp.dstport==502&quot; -T fields -e frame.time_epoch -e mbtcp.trans_id
+# Responstid
+tshark -r f.pcap -q -z &quot;io,stat,10,AVG(modbus.response_time)modbus.response_time,MAX(modbus.response_time)modbus.response_time&quot;
+# Én tidsserie med angrepsindikatorer
+tshark -r f.pcap -q -z io,stat,1,&quot;modbus&quot;,&quot;modbus.exception_code&quot;,&quot;arp.opcode==2&quot;,&quot;icmp.type==8&quot;,&quot;tcp.flags.syn==1 &amp;&amp; tcp.flags.ack==0&quot;,&quot;tcp.flags.reset==1&quot;,&quot;dnp3&quot;,&quot;s7comm&quot;,&quot;goose&quot;
+# MAC↔IP-kart (ARP-forgiftning)
+tshark -r f.pcap -Y arp -T fields -e arp.src.proto_ipv4 -e arp.src.hw_mac | sort | uniq -c
+</code></pre>
+<h3>Signaturtabell (signal → filter)</h3>
+<p>Feltnavnene for modbus/mbtcp/dnp3/s7comm/goose/iec60870_asdu/arp er verifisert mot dfref (<a target="_blank" rel="noopener noreferrer" href="https://www.wireshark.org/docs/dfref/">dfref</a>). Generelle <code>tcp/ip/icmp/frame</code>-felt og filteraritmetikk (<code>count()</code>, <code>+</code>) er standard, men ikke verifisert i denne runden. Aritmetikk krever Wireshark 4.x.</p>
+<table>
+<thead>
+<tr>
+<th>Angrep</th>
+<th>Signal</th>
+<th>Filter / kommando</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ping-sveip</td>
+<td>Én kilde, mange mål</td>
+<td><code>icmp.type==8 || arp.opcode==1</code>; nmap-discovery gir også <code>icmp.type==13</code></td>
+</tr>
+<tr>
+<td>SYN-skann</td>
+<td>Mange porter fra én kilde, lite vindu</td>
+<td><code>tcp.flags.syn==1 &amp;&amp; tcp.flags.ack==0 &amp;&amp; tcp.window_size&lt;=1024</code>; lukket port: <code>tcp.flags.reset==1 &amp;&amp; tcp.flags.ack==1</code></td>
+</tr>
+<tr>
+<td>nmap-timing</td>
+<td>Delta mellom prober fra én kilde</td>
+<td>T0 ≈ 5 min, T1 ≈ 15 s, T2 ≈ 0,4 s, T3–T5 ms (ikke verifisert)</td>
+</tr>
+<tr>
+<td>Modbus unit-ID-skann</td>
+<td>Mange <code>mbtcp.unit_id</code> fra én kilde</td>
+<td><code>modbus &amp;&amp; tcp.dstport==502</code> + uniq på unit_id; unntak 0x0A/0x0B via gateway</td>
+</tr>
+<tr>
+<td>FC-skann</td>
+<td>Mange FC + unntak 1</td>
+<td><code>modbus.exception_code==1</code></td>
+</tr>
+<tr>
+<td>Adresse-/tag-enumerering (T0861)</td>
+<td>Sveip av reference_num + unntak 2</td>
+<td><code>modbus.exception_code==2</code></td>
+</tr>
+<tr>
+<td>Enhets-ID (T0888)</td>
+<td>FC43/MEI14, FC17</td>
+<td><code>modbus.func_code==43 &amp;&amp; modbus.mei==14</code>, <code>modbus.func_code==17</code>; les <code>modbus.object_str_value</code></td>
+</tr>
+<tr>
+<td>FC8-diagnostikk</td>
+<td>Sub 0x01 restart, 0x04 listen-only (DoS), 0x0A nullstill tellere (ikke verifisert)</td>
+<td><code>modbus.func_code==8</code>, se <code>modbus.diagnostic_code</code></td>
+</tr>
+<tr>
+<td>S7-recon</td>
+<td>SZL-lesing (nmap s7-info, plcscan)</td>
+<td><code>s7comm.param.userdata.funcgroup==4</code>, <code>s7comm.data.userdata.szl_id</code> (0x0011, 0x001c)</td>
+</tr>
+<tr>
+<td>DNP3-recon</td>
+<td>Mange <code>dnp3.dst</code>, klasselesing fra ny kilde</td>
+<td><code>dnp3.al.func==1</code>, <code>dnp3.ctl.prifunc</code></td>
+</tr>
+<tr>
+<td>SYN-flom</td>
+<td>Tilfeldige kilder, ingen fullførte håndtrykk</td>
+<td><code>tcp.flags.syn==1 &amp;&amp; tcp.flags.ack==0 &amp;&amp; tcp.dstport==502</code>; PLS retransmitterer SYN/ACK</td>
+</tr>
+<tr>
+<td>ICMP-flom</td>
+<td>Tusenvis/s</td>
+<td><code>io,stat,1,"icmp.type==8","icmp.type==0"</code></td>
+</tr>
+<tr>
+<td>Modbus query-flom</td>
+<td>Gyldige forespørsler, rate ≫ baseline</td>
+<td>Økende <code>modbus.response_time</code>, unntak 6, <code>tcp.analysis.zero_window</code></td>
+</tr>
+<tr>
+<td>ARP-forgiftning / MITM (T0830)</td>
+<td>Samme IP med to MAC-er, periodiske gratis-svar</td>
+<td><code>arp.duplicate-address-detected</code>, <code>arp.opcode==2 &amp;&amp; arp.isgratuitous==1</code>, <code>arp.packet-storm-detected</code></td>
+</tr>
+<tr>
+<td>MITM-videresending</td>
+<td>Hver pakke to ganger, TTL −1, angriperens <code>eth.dst</code></td>
+<td>Eksporter <code>eth.src eth.dst ip.ttl mbtcp.trans_id</code> og sammenlign</td>
+</tr>
+<tr>
+<td>macof CAM-flom</td>
+<td>Enorm mengde tilfeldige <code>eth.src</code></td>
+<td><code>-z endpoints,eth</code></td>
+</tr>
+<tr>
+<td>RST-injeksjon (tcpkill)</td>
+<td>RST med feil TTL/MAC, RST rett etter hver ny SYN</td>
+<td><code>tcp.flags.reset==1 &amp;&amp; tcp.port==502</code> + <code>ip.ttl</code>, <code>eth.src</code> per IP</td>
+</tr>
+<tr>
+<td>Sesjonskapring</td>
+<td>Sekvenshopp, så skriving som ikke finnes i baseline</td>
+<td><code>tcp.analysis.out_of_order || tcp.analysis.ack_lost_segment</code></td>
+</tr>
+<tr>
+<td>Replay</td>
+<td>Samme PDU-er og trans_id-sekvens på feil tidspunkt, ny kildeport</td>
+<td><code>-T fields -e frame.time_epoch -e mbtcp.trans_id -e tcp.payload | sort -k3 | uniq -f2 -D</code></td>
+</tr>
+<tr>
+<td>Falsk data / Manipulation of View (T0832)</td>
+<td>Registerverdi utenfor fysisk baseline-område, avvik mellom PLS- og HMI-side</td>
+<td>Plott <code>modbus.regval_uint16</code> per (server, register)</td>
+</tr>
+<tr>
+<td>Uautorisert skriving (T0855)</td>
+<td>Skrive-FC fra ikke-HMI</td>
+<td><code>modbus.func_code in {5 6 15 16 22 23} &amp;&amp; !(ip.src==&lt;HMI&gt;)</code></td>
+</tr>
+<tr>
+<td>Brute Force I/O (T0806)</td>
+<td>Rask veksling av samme coil/register</td>
+<td>FC5/FC6 med alternerende verdi</td>
+</tr>
+<tr>
+<td>Frame stacking</td>
+<td>Flere MBAP i ett segment</td>
+<td><code>count(mbtcp.trans_id) &gt; 1</code> eller <code>mbtcp &amp;&amp; tcp.len != mbtcp.len + 6</code></td>
+</tr>
+<tr>
+<td>Lengdemanipulering</td>
+<td>Ugyldig MBAP-lengde eller protokoll-ID</td>
+<td><code>mbtcp.invalid_len || mbtcp.invalid_length || mbtcp.invalid_prot_id || _ws.malformed</code></td>
+</tr>
+<tr>
+<td>Delay response</td>
+<td>Én server med høy responstid</td>
+<td><code>modbus.response_time</code> per <code>ip.src</code></td>
+</tr>
+<tr>
+<td>DNP3 farlige funksjoner</td>
+<td>Skriv, select, operate, restart, stopp, unsolicited av/på</td>
+<td><code>dnp3.al.func in {2 3 4 5 6 13 14 18 20 21}</code>; etter restart <code>dnp3.al.iin.rst==1</code></td>
+</tr>
+<tr>
+<td>DNP3 MITM-redigering</td>
+<td>CRC ikke regnet om</td>
+<td><code>dnp3.crc_failed || dnp3.hdr.CRC_bad</code></td>
+</tr>
+<tr>
+<td>S7 skriv/stopp</td>
+<td>Job + write var, PI/stop</td>
+<td><code>s7comm.header.rosctr==1 &amp;&amp; s7comm.param.func==0x05</code>; <code>s7comm.param.func in {0x28 0x29}</code></td>
+</tr>
+<tr>
+<td>GOOSE-angrep</td>
+<td>stNum-hopp (9999), sqNum-reset uten stNum++, lavere stNum etter høyere, gammel <code>goose.t</code>, ny <code>eth.src</code></td>
+<td><code>-Y goose -T fields -e frame.time_epoch -e eth.src -e goose.gocbRef -e goose.stNum -e goose.sqNum -e goose.t</code>; <code>goose.simulation==1</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Modbus-unntakskoder</strong> (svar-FC = forespørsel + 0x80; ikke verifisert, standardverdier):</p>
+<table>
+<thead>
+<tr>
+<th>Kode</th>
+<th>Betydning</th>
+<th>Typisk tegn på</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Illegal Function</td>
+<td>FC-skann</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Illegal Data Address</td>
+<td>adresse-enumerering</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Illegal Data Value</td>
+<td>fuzzing/lengdetukling</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Server Device Failure</td>
+<td>–</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Server Device Busy</td>
+<td>flom</td>
+</tr>
+<tr>
+<td>0x0A/0x0B</td>
+<td>Gateway path / target failed</td>
+<td>unit-ID-skann bak gateway</td>
+</tr>
+</tbody>
+</table>
+<h3>Datasettene: kjenn labelformat og fallgruver</h3>
+<table>
+<thead>
+<tr>
+<th>Datasett</th>
+<th>Hva du må vite</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Coimbra ICS_PCAPS (MODBUSTCP#1)</td>
+<td>Ren baseline, ARP-MITM (mappe <code>mitm</code>), flere DoS-flommer; pcap 2.4. IP-er og mappestruktur må leses fra release-filene (<a target="_blank" rel="noopener noreferrer" href="https://github.com/tjcruz-dei/ICS_PCAPS">GitHub</a>).</td>
+</tr>
+<tr>
+<td>ELEGANT</td>
+<td>DoS: hping3 <code>--rand-source</code>, 120 B mot 502; rate 1 = 400 ms/2500 pakker, rate 2 = &lt;1 ms. MITM: ettercap <code>-M arp</code>; «Type F» endrer svarverdier med <code>-F</code>. Labels er UDP-markørpakker: DoS-start på 503, ellers 502. Finn dem med <code>udp.port in {502 503} &amp;&amp; data</code> og <code>-o data.show_as_text:TRUE -e data.text</code>. Ringbuffer på 10–20 MB, så bruk mergecap (<a target="_blank" rel="noopener noreferrer" href="https://ar5iv.labs.arxiv.org/html/2103.09380">ELEGANT</a>).</td>
+</tr>
+<tr>
+<td>CIC Modbus 2023</td>
+<td>Angrep: recon, query flooding, loading payloads, delay response, modify length, false data injection, stacking frames, brute-force write, baseline replay. Angripere: ekstern 185.175.0.7, IED 185.175.0.5, SCADA-HMI 185.175.0.3. Label-CSV: Timestamp, TargetIP, Attack, TransactionID. <strong>Pcap er UTC-3, labels er UTC</strong>, og Excel runder til sekunder (<a target="_blank" rel="noopener noreferrer" href="https://unb.ca/cic/datasets/modbus-2023.html">UNB CIC</a>). Join på <code>mbtcp.trans_id</code> + mål-IP.</td>
+</tr>
+<tr>
+<td>ADSC IEC 61850</td>
+<td>DoS: 5000 rammer per IED. Suppression AS1–AS4 (stNum 9999, sqNum 0/≠0, gammel/ny <code>t</code>, sqNum 9999). DM.1–3 (strømmer, CB-bool, replay). Angrepsrammene referert med rammenummer (<a target="_blank" rel="noopener noreferrer" href="https://github.com/smartgridadsc/IEC61850SecurityDataset">ADSC</a>).</td>
+</tr>
+<tr>
+<td>Lemay (CSET 2016)</td>
+<td><code>*.pcap</code> + <code>*_labeled.csv</code>; labels rettet 2023-03-31, så bruk nyeste versjon. <code>channel_*</code> er skjult kanal i Modbus (LSB) (<a target="_blank" rel="noopener noreferrer" href="https://github.com/antoine-lemay/Modbus_dataset">GitHub</a>). Inneholder også IT-angrep (MS08-067, C&amp;C-opplasting, filflytting).</td>
+</tr>
+<tr>
+<td>QUT 2017</td>
+<td>DNP3: hyppige (~1/30 min) og sjeldne angrep. S7: 64 angrep i 13 typer over 9 t; labels i separate CSV-er (<a target="_blank" rel="noopener noreferrer" href="https://arxiv.org/pdf/2102.05631">survey</a>).</td>
+</tr>
+<tr>
+<td>AegisOT</td>
+<td>Ingen kilde bekrefter navnet. Nærmeste treff er en MDPI-artikkel om ATT&amp;CK-merket Modbus (<a target="_blank" rel="noopener noreferrer" href="https://www.mdpi.com/1424-8220/26/11/3514">MDPI</a>). Les README for labelskjema (ikke verifisert).</td>
+</tr>
+<tr>
+<td>Cyber4OT, Zero-SWARM, ICS-Flow</td>
+<td>Ikke undersøkt. Les README for IP-er, labels og angrepsliste.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Flere målepunkter (PLS-, HMI- og angriperside):</strong> eksporter <code>frame.time_epoch ip.src ip.dst eth.src eth.dst ip.ttl mbtcp.trans_id modbus.func_code modbus.regval_uint16</code> fra hvert opptak og join på (src, dst, trans_id).</p>
+<table>
+<thead>
+<tr>
+<th>Avvik mellom opptakene</th>
+<th>Betyr</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Verdiforskjell</td>
+<td>FDI eller Manipulation of View</td>
+</tr>
+<tr>
+<td>Angriper-MAC bare på én side</td>
+<td>ARP-MITM</td>
+</tr>
+<tr>
+<td>TTL −1</td>
+<td>Videresendt hopp</td>
+</tr>
+<tr>
+<td>Ekstra forsinkelse per melding</td>
+<td>MITM eller delay-angrep</td>
+</tr>
+<tr>
+<td>Bare på utestasjonssiden</td>
+<td>Injeksjon</td>
+</tr>
+<tr>
+<td>Bare på mastersiden</td>
+<td>Drop (DoS eller Denial of View, T0815)</td>
+</tr>
+</tbody>
+</table>
+<p>Bruk angripersiden til å fingeravtrykke verktøyet (rate, størrelse, randomisering), og finn så samme mønster hos offeret.</p>
+{% endraw %}
+</section>
+
+<section class="card wide" data-cat="pcap_ics">
+  <h2>PCAP / ICS: IT-trafikk og sikkerhetstiltak i OT (NIST CSMS)</h2>
+{% raw %}
+<p><strong>Hva datasettene er:</strong> NIST publiserer 63 zip-filer. CRS-eksperimentene (robotcelle) heter <strong>CLxxx.y</strong>, og PCS-eksperimentene (Tennessee Eastman) heter <strong>PLxxx.y</strong>. Siden oppdateres ikke lenger (<a target="_blank" rel="noopener noreferrer" href="https://www.nist.gov/node/1564386">NIST CSMS</a>).
+- <strong>CRS:</strong> PLS ↔ robotkontrollere og stasjoner over <strong>Modbus TCP</strong>. Ledige roboter poller PLS-en til en jobb kommer, så inter-arrival-fordelingen blir multimodal. Opptakene er <code>capture.pcap</code> (speilport) pluss <code>plc.pcap</code>, <code>hmi.pcap</code> og <code>station1.pcap</code>. NTP gir omtrent 1 ms nøyaktighet. PLS-tid oppgis i 10 ms-enheter (2313 = 23,13 s) (<a target="_blank" rel="noopener noreferrer" href="https://nvlpubs.nist.gov/nistpubs/ir/2019/NIST.IR.8227.pdf">NISTIR 8227</a>).
+- <strong>PCS:</strong> PLS ↔ OPC DA-server over <strong>EtherNet/IP</strong>, pollet med 10 Hz. HMI og historian når OPC DA over <strong>DCOM/RPC</strong>. Det er to VLAN og en Tofino-brannmur foran PLS-en (<a target="_blank" rel="noopener noreferrer" href="https://tex2e.github.io/nist-translator/html/ir-8188.html">NISTIR 8188</a>).</p>
+<p><strong>Hvordan NIST avgjør påvirkning:</strong> hovedmålet er <strong>produksjonstid per del</strong>, målt over 35 deler. Feilmarginen er ±0,028 s ≈ ±3 PLS-sykluser. NIST sammenligner med bihistogram, Q-Q-plott og F-test (α = 0,01). Nettverks-KPI-ene (ppd, ipd, RTT, rater, protokollandel) brukes til å finne <em>kilden</em> til en påvirkning. I eksempelet ga +10 ms per retning (simulert brannmur) en økning fra 101,17 til 101,84 s (<a target="_blank" rel="noopener noreferrer" href="https://nvlpubs.nist.gov/nistpubs/ir/2019/NIST.IR.8227.pdf">NISTIR 8227</a>). Notatene har <strong>ingen målte påvirkningsresultater per tiltak</strong>. De står i NISTIR 8183A vol. 2/3, som ikke ble lest (<a target="_blank" rel="noopener noreferrer" href="https://csrc.nist.gov/pubs/ir/8183/a/v3/final">Vol 3</a>), så ikke svar «påvirket/ikke påvirket» ut fra hukommelsen.</p>
+<p><strong>Arbeidsflyt:</strong>
+1. Kjør <code>io,phs</code> på baseline (CL001/PL001) og på tiltaksopptaket. Den nye protokollen er tiltaket.
+2. Lag <code>io,stat</code> i 1 s-bøtter med Modbus/CIP mot den nye protokollen.
+3. Beregn jitter per flyt og FC (pandas), og sammenlign med baseline.
+4. Sjekk unntak, nye TCP-håndtrykk mot 502 og CIP-sekvenshull.
+5. Kontroller mot prosess-KPI-filene (<code>KPI ProductionTimes CycleTimes.csv</code>, <code>PLCPerformanceData.csv</code>).</p>
+<p>Forventede signaturer er standard protokolladferd, ikke verifisert mot NIST-opptakene:</p>
+<table>
+<thead>
+<tr>
+<th>Eksperiment</th>
+<th>Tiltak</th>
+<th>Signatur → filter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CL001.x / PL001.1</td>
+<td>Baseline</td>
+<td>Kun <code>mbtcp</code> (+ ROS, <code>ntp</code>); PCS: <code>enip</code> TCP 44818 / UDP 2222, <code>dcerpc</code> 135 + dynamiske porter</td>
+</tr>
+<tr>
+<td>CL002.1, CL008.1 / PL002.1</td>
+<td>AD / minste privilegium</td>
+<td><code>kerberos</code>, <code>ldap</code>/<code>cldap</code>, <code>dns</code>, <code>smb2</code> (GPO/SYSVOL), <code>dcerpc</code>/<code>netlogon</code>; topper ved pålogging og GPO-oppfrisking (~90 min)</td>
+</tr>
+<tr>
+<td>CL003.x</td>
+<td>Syslog</td>
+<td><code>syslog</code> UDP 514 (evt. TCP 514/6514), jevn strøm fra nettutstyr</td>
+</tr>
+<tr>
+<td>CL004.x / PL007.2, PL009.2, PL010.1</td>
+<td>Backup (Veeam)</td>
+<td>Lange flyter med høy gjennomstrømning, <code>smb2</code> 445 eller agentport; se platå i <code>io,stat</code> som overlapper sykluseavvik</td>
+</tr>
+<tr>
+<td>CL005.x / PL008.2</td>
+<td>Antivirus</td>
+<td>Definisjonsoppdatering over 80/443; skanning merkes mest i vertens CPU/disk</td>
+</tr>
+<tr>
+<td>CL006.x / PL006.1</td>
+<td>Nessus</td>
+<td>Én IP med tusenvis av samtaler, SYN→RST, <code>http.user_agent contains "Nessus"</code>, autentisert skann over 445/135/22; kan treffe 502 FC43 og <code>enip.command==0x0063</code></td>
+</tr>
+<tr>
+<td>CL007.x / PL003.1</td>
+<td>Open-AudIT</td>
+<td>ICMP, <code>snmp</code> 161, nmap-mønster, WMI/SSH</td>
+</tr>
+<tr>
+<td>CL009.1, CL012.1 / PL004.1</td>
+<td>Brannmur / Cisco ASA</td>
+<td><code>tcp.flags.reset==1</code>, <code>icmp.type==3 &amp;&amp; icmp.code==13</code>, stille drop: <code>tcp.analysis.retransmission</code> på SYN; økt RTT på PLS-stien</td>
+</tr>
+<tr>
+<td>CL010.x</td>
+<td>Fysiske koblinger / MAC-filter</td>
+<td>Blokkerte rammer forsvinner; ubesvarte <code>arp.opcode==1</code> fra ukjente MAC-er</td>
+</tr>
+<tr>
+<td>CL011.x</td>
+<td>Patching</td>
+<td>WSUS 8530/8531, 80/443, TFTP 69, SSH 22; omstart gir hull og nye SYN mot 502</td>
+</tr>
+<tr>
+<td>PL005.1</td>
+<td>Historian</td>
+<td>Mer OPC DA/DCOM- og SQL-polling</td>
+</tr>
+<tr>
+<td>PL012.1</td>
+<td>VPN</td>
+<td><code>isakmp</code> UDP 500/4500, <code>esp</code>; større pakker og ekstra latens</td>
+</tr>
+<tr>
+<td>PL015.1</td>
+<td>Wireshark på vert</td>
+<td>Nesten ingen endring på nettet, men vertsbelastning</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-bash">tshark -r capture.pcap -q -z io,stat,1,&quot;mbtcp&quot;,&quot;smb2&quot;,&quot;syslog&quot;,&quot;kerberos||ldap&quot;,&quot;tcp.flags.reset==1&quot;,&quot;icmp.type==3&quot;
+tshark -r plc.pcap -Y mbtcp -T fields -E header=y -E separator=, -e frame.time_epoch -e ip.src -e ip.dst -e tcp.stream -e mbtcp.trans_id -e modbus.func_code &gt; mb.csv
+tshark -r pcs.pcap -Y &quot;enip &amp;&amp; udp.port==2222&quot; -T fields -E header=y -E separator=, -e frame.time_epoch -e ip.src -e ip.dst -e enip.cpf.sai.connid -e enip.cpf.sai.seq &gt; cipio.csv
+# RPI fra Forward Open: cip.cm.ot_rpi / cip.cm.to_rpi (ikke verifisert)
+</code></pre>
+<pre><code class="language-python">import pandas as pd
+def jitter(csv, key):
+    d = pd.read_csv(csv).sort_values('frame.time_epoch')
+    d['dt'] = d.groupby(key)['frame.time_epoch'].diff()*1000   # ms
+    return d.groupby(key)['dt'].describe(percentiles=[.5,.95,.99])
+# Sammenlign: scipy.stats.ks_2samp, F-test på varians, Q-Q-plott. CIP: hull i enip.cpf.sai.seq = tap.
+</code></pre>
+<p><strong>«OT-trygt»</strong> betyr at middelverdi og p99 for inter-arrival per flyt er uendret, at det ikke er nye unntak, reconnects eller CIP-sekvenshull, og at produksjonstiden ikke forskyves mer enn ±0,028 s.</p>
+{% endraw %}
+</section>
+
+<section class="card wide" data-cat="pcap_ics">
+  <h2>PCAP / ICS: ATT&amp;CK for ICS</h2>
+{% raw %}
+<p>Teknikknavn er verifisert mot MITRE (<a target="_blank" rel="noopener noreferrer" href="https://attack.mitre.org/techniques/ics/">MITRE ICS</a>), bortsett fra T0855, T0856 og T0812 (ikke verifisert).</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Navn</th>
+<th>På nettet</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T0846</td>
+<td>Remote System Discovery</td>
+<td>ARP/ICMP-sveip, SYN-skann, unit-ID- og DNP3-adressesveip</td>
+</tr>
+<tr>
+<td>T0888</td>
+<td>Remote System Information Discovery</td>
+<td>Modbus FC43/14 og FC17, S7 SZL, <code>enip.command==0x0063</code>, nmap-bannere</td>
+</tr>
+<tr>
+<td>T0861</td>
+<td>Point &amp; Tag Identification</td>
+<td>Bølger av unntak 2, <code>cip.symbol</code>-høsting</td>
+</tr>
+<tr>
+<td>T0801</td>
+<td>Monitor Process State</td>
+<td>Ny vert som leser/poller</td>
+</tr>
+<tr>
+<td>T0842</td>
+<td>Network Sniffing</td>
+<td>Passiv; indirekte bevis er ARP-MITM eller macof</td>
+</tr>
+<tr>
+<td>T0830</td>
+<td>Adversary-in-the-Middle</td>
+<td>Duplikat IP→MAC, videresendte kopier, TTL-endring</td>
+</tr>
+<tr>
+<td>T0814</td>
+<td>Denial of Service</td>
+<td>SYN-, ICMP- og Modbus-flom, FC8 listen-only, GOOSE-flom</td>
+</tr>
+<tr>
+<td>T0815</td>
+<td>Denial of View</td>
+<td>Svar mangler på HMI-siden, RST-injeksjon</td>
+</tr>
+<tr>
+<td>T0816</td>
+<td>Device Restart/Shutdown</td>
+<td>DNP3 13/14 + IIN rst, S7 0x29, FC8 sub 1</td>
+</tr>
+<tr>
+<td>T0858</td>
+<td>Change Operating Mode</td>
+<td>S7 PI start/stopp, UMAS 0x40/0x41, TriStation</td>
+</tr>
+<tr>
+<td>T0855</td>
+<td>Unauthorized Command Message (ikke verifisert)</td>
+<td>Skrive-/operate-FC fra ikke-baseline-kilde (Modbus 5/6/15/16, DNP3 3–6, IEC 104 type 45/46, S7 0x05)</td>
+</tr>
+<tr>
+<td>T0836</td>
+<td>Modify Parameter</td>
+<td>Skriving til settpunkt utenfor normalområdet</td>
+</tr>
+<tr>
+<td>T0831</td>
+<td>Manipulation of Control</td>
+<td>Skriving som endrer prosessen, MITM som endrer kommandoer</td>
+</tr>
+<tr>
+<td>T0832</td>
+<td>Manipulation of View</td>
+<td>Endrede svarverdier (ettercap <code>-F</code>, CIC FDI)</td>
+</tr>
+<tr>
+<td>T0806</td>
+<td>Brute Force I/O</td>
+<td>Rask veksling av samme coil</td>
+</tr>
+<tr>
+<td>T0843 / T0845</td>
+<td>Program Download / Upload</td>
+<td>S7 0x1A–0x1C / 0x1D–0x1F, UMAS 0x30–0x35, TriStation</td>
+</tr>
+<tr>
+<td>T0848</td>
+<td>Rogue Master</td>
+<td>Ny master-IP som sender DNP3/104-kommandoer</td>
+</tr>
+<tr>
+<td>T0856</td>
+<td>Spoof Reporting Message (ikke verifisert)</td>
+<td>Forfalskede svar eller GOOSE med gyldig struktur</td>
+</tr>
+<tr>
+<td>T0869 / T0885</td>
+<td>Std. App Layer Protocol / Commonly Used Port</td>
+<td>C2 i Modbus (Lemay), ikke-Modbus-data på 502</td>
+</tr>
+<tr>
+<td>T0886 / T0866</td>
+<td>Remote Services / Exploitation of Remote Services</td>
+<td>RDP/SMB/SSH fra IT til OT, MS08-067 (Lemay)</td>
+</tr>
+<tr>
+<td>T0893</td>
+<td>Data from Local System</td>
+<td>Filkopiering over SMB/FTP/HTTP</td>
+</tr>
+</tbody>
+</table>
+<p>Hvis et datasett merker med <strong>T1083 + T0893</strong>, blander det Enterprise-matrisen (File and Directory Discovery, ikke verifisert) og ICS-matrisen. Se etter fillistinger og -overføringer i SMB/FTP/HTTP, ikke i ICS-protokoller.</p>
+{% endraw %}
+</section>
+
+<section class="card wide" data-cat="pcap_ics">
+  <h2>PCAP / ICS: Protokolloppslag</h2>
+{% raw %}
+<h3>S7comm (TCP 102, TPKT/COTP) og S7comm-plus</h3>
+<p>Feltene er verifisert (<a target="_blank" rel="noopener noreferrer" href="https://www.wireshark.org/docs/dfref/s/s7comm.html">dfref s7comm</a>). Kodetabellene er ikke verifisert.</p>
+<table>
+<thead>
+<tr>
+<th>Signal</th>
+<th>Filter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ROSCTR 1 Job / 2 Ack / 3 Ack_Data / 7 Userdata (ikke verifisert)</td>
+<td><code>s7comm.header.rosctr</code></td>
+</tr>
+<tr>
+<td>Les/skriv var 0x04/0x05</td>
+<td><code>s7comm.param.func == 0x05</code></td>
+</tr>
+<tr>
+<td>Nedlasting 0x1A–0x1C / opplasting 0x1D–0x1F</td>
+<td><code>s7comm.param.func in {0x1a 0x1b 0x1c}</code></td>
+</tr>
+<tr>
+<td>PI-tjeneste 0x28 / PLS-stopp 0x29</td>
+<td><code>s7comm.param.pistart.servicename</code>, <code>s7comm.param.func == 0x29</code></td>
+</tr>
+<tr>
+<td>Setup comm 0xF0</td>
+<td><code>s7comm.param.func == 0xf0</code></td>
+</tr>
+<tr>
+<td>Adresse</td>
+<td><code>s7comm.param.item.area</code> (0x81 I, 0x82 Q, 0x83 M, 0x84 DB – ikke verifisert), <code>.db</code>, <code>.address</code></td>
+</tr>
+<tr>
+<td>Blokk</td>
+<td><code>s7comm.data.blockcontrol.block_type</code>, <code>.block_number</code> (f.eks. <code>_0A00001P</code>)</td>
+</tr>
+<tr>
+<td>Ordrenummer (MLFB)</td>
+<td><code>s7comm.szl.xy11.0001.anz</code></td>
+</tr>
+<tr>
+<td>RUN→STOP</td>
+<td><code>s7comm.szl.0424.0000.bzu_id</code>, <code>.bzu_id.pre</code>, <code>.bzu_id.req</code></td>
+</tr>
+<tr>
+<td>SZL 0x001C = stasjonsnavn/serienr (ikke verifisert)</td>
+<td><code>s7comm.data.userdata.szl_id == 0x001c</code></td>
+</tr>
+</tbody>
+</table>
+<p>MC7-blokk fra opptak: følg 0x1E/0x1B-sekvensen og slå sammen datadelene. Blokken starter med <code>70 70</code> (ikke verifisert). <strong>S7comm-plus</strong> (S7-1200 FW4+/1500) har protokoll-ID 0x72, V3 har HMAC-integritet og nyere firmware bruker TLS (ikke verifisert). Wireshark har ingen innebygd dissektor, men ICSNPP-Zeek-parseren dekker den (<a target="_blank" rel="noopener noreferrer" href="https://github.com/cisagov/ICSNPP">ICSNPP</a>).</p>
+<h3>EtherNet/IP + CIP (TCP 44818, UDP 2222 I/O, UDP 44818 ListIdentity)</h3>
+<p>Felt verifisert (<a target="_blank" rel="noopener noreferrer" href="https://www.wireshark.org/docs/dfref/e/enip.html">dfref enip</a>, <a target="_blank" rel="noopener noreferrer" href="https://www.wireshark.org/docs/dfref/c/cip.html">dfref cip</a>). Koder ikke verifisert.</p>
+<table>
+<thead>
+<tr>
+<th>Signal</th>
+<th>Filter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Discovery / ListIdentity 0x0063</td>
+<td><code>enip.command == 0x0063</code>; <code>enip.lir.name</code>, <code>.vendor</code>, <code>.serial</code>, <code>.revision</code></td>
+</tr>
+<tr>
+<td>RegisterSession 0x0065, SendRRData 0x6F, SendUnitData 0x70</td>
+<td><code>enip.command</code></td>
+</tr>
+<tr>
+<td>Tag-lesing/-skriving 0x4C/0x4D</td>
+<td><code>cip.sc == 0x4d</code>; tagnavn: <code>-e cip.symbol</code></td>
+</tr>
+<tr>
+<td>Reset (omstart)</td>
+<td><code>cip.sc == 0x05 &amp;&amp; cip.class == 0x01</code></td>
+</tr>
+<tr>
+<td>Forward Open 0x54/0x5B</td>
+<td><code>cip.sc in {0x54 0x5b}</code></td>
+</tr>
+<tr>
+<td>Feil</td>
+<td><code>cip.genstat != 0</code> (0x08 ikke støttet, 0x0F privilegiebrudd)</td>
+</tr>
+<tr>
+<td>Identitet</td>
+<td><code>cip.id.product_name</code>, <code>cip.id.serial_number</code>, <code>cip.id.major_rev</code></td>
+</tr>
+<tr>
+<td>Svar = tjeneste | 0x80</td>
+<td>–</td>
+</tr>
+</tbody>
+</table>
+<h3>BACnet/IP (UDP 47808)</h3>
+<p>Felt verifisert (<a target="_blank" rel="noopener noreferrer" href="https://www.wireshark.org/docs/dfref/b/bacapp.html">dfref bacapp</a>). Tjenestenumre ikke verifisert.</p>
+<table>
+<thead>
+<tr>
+<th>Signal</th>
+<th>Filter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Who-Is / I-Am</td>
+<td><code>bacapp.unconfirmed_service == 8</code> / <code>== 0</code>; <code>bacapp.vendor_identifier</code></td>
+</tr>
+<tr>
+<td>writeProperty 15 / WPM 16</td>
+<td><code>bacapp.confirmed_service in {15 16}</code></td>
+</tr>
+<tr>
+<td>DeviceCommunicationControl 17 / reinitializeDevice 20 (kan ha klartekstpassord)</td>
+<td><code>bacapp.confirmed_service in {17 20}</code></td>
+</tr>
+<tr>
+<td>Filoverføring 6/7</td>
+<td><code>bacapp.confirmed_service in {6 7}</code></td>
+</tr>
+<tr>
+<td>Feil</td>
+<td><code>bacapp.error_class</code>, <code>bacapp.error_code</code></td>
+</tr>
+<tr>
+<td>Asset-egenskaper 77 objektnavn, 70 modell, 121 leverandør, 44 firmware</td>
+<td><code>bacapp.property_identifier</code></td>
+</tr>
+</tbody>
+</table>
+<p>BACnet/SC (TLS + WebSocket) dissekeres i BVLC (<a target="_blank" rel="noopener noreferrer" href="https://gitea.osmocom.org/osmith/wireshark/commits/commit/df5941d46750cda2203dbabf59f95ffd3761f67f/epan/dissectors/packet-bvlc.c">commit</a>).</p>
+<h3>DNP3 (TCP/UDP 20000)</h3>
+<p>Felt verifisert (<a target="_blank" rel="noopener noreferrer" href="https://www.wireshark.org/docs/dfref/d/dnp3.html">dfref dnp3</a>). Koder ikke verifisert.</p>
+<table>
+<thead>
+<tr>
+<th>Signal</th>
+<th>Filter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Kontroll 3 select / 4 operate / 5 direct / 6 direct no-ack</td>
+<td><code>dnp3.al.func in {3 4 5 6}</code></td>
+</tr>
+<tr>
+<td>CROB (g12v1): op 1–4 pulse/latch, TCC 1 close / 2 trip</td>
+<td><code>dnp3.ctl.op</code>, <code>dnp3.ctl.trip</code>, <code>dnp3.al.on_time</code></td>
+</tr>
+<tr>
+<td>Restart 13/14, stopp app 18</td>
+<td><code>dnp3.al.func in {13 14 18}</code>; <code>dnp3.al.iin.rst</code></td>
+</tr>
+<tr>
+<td>Unsolicited 20/21, svar 130</td>
+<td><code>dnp3.al.uns == 1</code></td>
+</tr>
+<tr>
+<td>Fil (g70, func 25–27)</td>
+<td><code>dnp3.al.file_name || dnp3.al.file.data</code></td>
+</tr>
+<tr>
+<td>Objekt = gruppe&lt;&lt;8 | variasjon (0x0c01 = g12v1)</td>
+<td><code>dnp3.al.obj</code></td>
+</tr>
+<tr>
+<td>IIN-feil</td>
+<td><code>dnp3.al.iin.fcni</code>, <code>.obju</code>, <code>.pioor</code>, <code>.cc</code></td>
+</tr>
+<tr>
+<td>Adresser</td>
+<td><code>dnp3.src</code>, <code>dnp3.dst</code>; <code>-z conv,dnp3</code></td>
+</tr>
+</tbody>
+</table>
+<h3>IEC 60870-5-104 (TCP 2404)</h3>
+<p>ASDU-felt verifisert (<a target="_blank" rel="noopener noreferrer" href="https://www.wireshark.org/docs/dfref/i/iec60870_asdu.html">dfref iec60870_asdu</a>). APCI-felt og koder ikke verifisert.</p>
+<table>
+<thead>
+<tr>
+<th>Signal</th>
+<th>Filter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Kommandoer type 45–64 (45 C_SC, 46 C_DC, 47 C_RC, 48–50 settpunkt, 58–64 med tid)</td>
+<td><code>iec60870_asdu.typeid &gt;= 45 &amp;&amp; iec60870_asdu.typeid &lt;= 64</code></td>
+</tr>
+<tr>
+<td>Generell interrogation 100, klokke 103, reset 105, filer 120–127</td>
+<td><code>iec60870_asdu.typeid == 100</code></td>
+</tr>
+<tr>
+<td>COT 6 act / 7 actcon / 10 actterm / 44–47 ukjent type/årsak/CA/IOA</td>
+<td><code>iec60870_asdu.causetx</code></td>
+</tr>
+<tr>
+<td>Negativ bekreftelse</td>
+<td><code>iec60870_asdu.nega == 1</code></td>
+</tr>
+<tr>
+<td>Select/execute</td>
+<td><code>iec60870_asdu.sco.se</code>, <code>iec60870_asdu.dco.se</code>; <code>.sco.on</code>, <code>.dco.on</code></td>
+</tr>
+<tr>
+<td>Adresser</td>
+<td><code>iec60870_asdu.addr</code> (CA), <code>iec60870_asdu.ioa</code>, <code>iec60870_asdu.oa</code></td>
+</tr>
+<tr>
+<td>Verdier</td>
+<td><code>iec60870_asdu.float</code>, <code>.normval</code>, <code>.cp56time</code></td>
+</tr>
+<tr>
+<td>U-rammer STARTDT 0x07/0x0B, STOPDT 0x13/0x23, TESTFR 0x43/0x83</td>
+<td><code>iec60870_104.utype</code> (ikke verifisert)</td>
+</tr>
+</tbody>
+</table>
+<p>Ett TCP-segment kan inneholde flere APDU-er (<a target="_blank" rel="noopener noreferrer" href="https://www.ntop.org/how-ntopng-monitors-iec-60870-5-104-traffic/">ntop</a>).</p>
+<h3>IEC 61850: GOOSE (0x88B8), SV (0x88BA), MMS (TCP 102), R-GOOSE (UDP 102)</h3>
+<p>Felt verifisert (<a target="_blank" rel="noopener noreferrer" href="https://www.wireshark.org/docs/dfref/g/goose.html">goose</a>, <a target="_blank" rel="noopener noreferrer" href="https://www.wireshark.org/docs/dfref/s/sv.html">sv</a>, <a target="_blank" rel="noopener noreferrer" href="https://www.wireshark.org/docs/dfref/m/mms.html">mms</a>).</p>
+<table>
+<thead>
+<tr>
+<th>Signal</th>
+<th>Filter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GOOSE-tilstand</td>
+<td><code>goose.stNum</code>, <code>goose.sqNum</code>, <code>goose.t</code>, <code>goose.timeAllowedtoLive</code>, <code>goose.gocbRef</code>, <code>goose.datSet</code>, <code>goose.allData</code></td>
+</tr>
+<tr>
+<td>Simulering/test</td>
+<td><code>goose.simulation == 1</code>, <code>goose.ndsCom == 1</code>, <code>goose.invalid_sim</code></td>
+</tr>
+<tr>
+<td>SV-teller og -verdier</td>
+<td><code>sv.smpCnt</code>, <code>sv.svID</code>, <code>sv.meas_value</code>; simulert: <code>sv.reserve1.s_bit</code></td>
+</tr>
+<tr>
+<td>MMS-tjenester (1 getNameList, 2 identify, 4 read, 5 write, 72–77 fil – ikke verifisert)</td>
+<td><code>mms.confirmedServiceRequest == 5</code>, <code>mms.write</code>, <code>mms.getNameList</code>, <code>mms.fileOpen</code></td>
+</tr>
+<tr>
+<td>Bryterkontroll</td>
+<td><code>mms.objectName_domain_specific_itemId contains "CSWI"</code> (≥ 4.6) eller <code>mms.itemId contains "Oper"</code>; se etter <code>XCBR</code>, <code>$CO$</code>, <code>ctlVal</code>, <code>SBOw</code></td>
+</tr>
+<tr>
+<td>Asset</td>
+<td><code>mms.vendorName</code>, <code>mms.modelName</code>, <code>mms.revision</code>; LPHD.PhyNam (ikke verifisert)</td>
+</tr>
+<tr>
+<td>Logiske noder (ikke verifisert)</td>
+<td>XCBR effektbryter, XSWI bryter, CSWI bryterkontroller, PTOC/PDIS vern, MMXU måling</td>
+</tr>
+</tbody>
+</table>
+<p>R-GOOSE/R-SV (IEC 61850-90-5) går over UDP 102. Wireshark-feltnavn er ikke kjent (ikke verifisert).</p>
+<h3>Modbus-ekstra og Schneider UMAS (FC 90 / 0x5A)</h3>
+<table>
+<thead>
+<tr>
+<th>Signal</th>
+<th>Filter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FC43/14 Device ID; objekt 0 vendor, 1 produktkode, 2 revisjon, 4 produktnavn, 5 modell (ikke verifisert)</td>
+<td><code>modbus.mei == 14</code>; <code>-e modbus.object_id -e modbus.object_str_value</code></td>
+</tr>
+<tr>
+<td>FC22 mask write, FC23 read/write</td>
+<td><code>modbus.and_mask</code>, <code>modbus.or_mask</code>, <code>modbus.write_reference_num</code></td>
+</tr>
+<tr>
+<td>Datatyper</td>
+<td><code>modbus.regval_int16</code>, <code>modbus.regval_uint32</code>, <code>modbus.regval_float</code>, <code>modbus.bitval</code></td>
+</tr>
+<tr>
+<td>Modbus RTU over TCP (ingen MBAP, CRC16 til slutt)</td>
+<td>Decode As → <code>mbrtu</code> (ikke verifisert)</td>
+</tr>
+<tr>
+<td>UMAS: FC 0x5A + 1 byte sesjonsnøkkel + UMAS-kode; svar 0xFE OK / 0xFD feil</td>
+<td><code>modbus.func_code == 90</code></td>
+</tr>
+<tr>
+<td>UMAS-koder: 0x02 PLS-info, 0x04 status, 0x10/0x11/0x12 reservasjon, 0x20/0x21 minne-les/skriv, 0x30–0x32 nedlasting, 0x33–0x35 opplasting, 0x40 start, 0x41 stopp</td>
+<td><code>modbus.func_code == 90 &amp;&amp; tcp.payload[9] == 0x41</code> (bekreft offset på et eksempel)</td>
+</tr>
+</tbody>
+</table>
+<p>UMAS-detaljene kommer fra Kaspersky (<a target="_blank" rel="noopener noreferrer" href="https://ics-cert.kaspersky.com/publications/reports/2022/09/29/the-secrets-of-schneider-electrics-umas-protocol/">Kaspersky ICS-CERT</a>):
+- Sesjonsnøkkel 0x00 før reservasjon.
+- M340 FW &lt; 2.7 bruker alltid 0x01 (CVE-2020-28212).
+- Etter 2.7 er nøkkelen tilfeldig, men bare 1 byte.
+- Uten applikasjonspassord virker 0x40/0x41 uten reservasjon.</p>
+<h3>OPC UA (TCP 4840) og OPC DA (DCOM)</h3>
+<p>Felt verifisert (<a target="_blank" rel="noopener noreferrer" href="https://www.wireshark.org/docs/dfref/o/opcua.html">dfref opcua</a>).</p>
+<table>
+<thead>
+<tr>
+<th>Signal</th>
+<th>Filter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Meldingstype HEL/ACK/OPN/MSG/CLO</td>
+<td><code>opcua.transport.type</code></td>
+</tr>
+<tr>
+<td>Ukryptert sesjon</td>
+<td><code>opcua.SecurityPolicyUri contains "#None"</code> eller <code>opcua.MessageSecurityMode == 1</code></td>
+</tr>
+<tr>
+<td>Klartekstinnlogging</td>
+<td><code>opcua.UserName</code>, <code>opcua.Password</code>, <code>opcua.UserTokenType</code></td>
+</tr>
+<tr>
+<td>Tjeneste: 631 Read, 673 Write, 527 Browse, 712 Call, 461/467 Create/ActivateSession (svar = +3; ikke verifisert)</td>
+<td><code>opcua.servicenodeid.numeric == 673</code></td>
+</tr>
+<tr>
+<td>Noder og navn</td>
+<td><code>opcua.nodeid.string</code>, <code>opcua.qualname.Name</code>, <code>opcua.StatusCode</code></td>
+</tr>
+<tr>
+<td>Asset</td>
+<td><code>opcua.ApplicationUri</code>, <code>opcua.ProductUri</code>, <code>opcua.ProductName</code></td>
+</tr>
+<tr>
+<td>OPC DA</td>
+<td><code>dcerpc || dcom</code>, endpoint mapper 135 + dynamiske porter; IOPCServer-UUID <code>39C13A4D-…</code>, IOPCSyncIO <code>39C13A52-…</code> Read opnum 3 / Write 4 (ikke verifisert)</td>
+</tr>
+</tbody>
+</table>
+{% endraw %}
+</section>
+
+<section class="card wide" data-cat="pcap_ics">
+  <h2>PCAP / ICS: Smale protokoller</h2>
+{% raw %}
+<p>Filternavnene finnes i dfref-indeksen (<a target="_blank" rel="noopener noreferrer" href="https://www.wireshark.org/docs/dfref/">dfref</a>). Wireshark har <strong>ingen</strong> innebygd <code>ads</code>, <code>fox</code>, <code>tristation</code>, <code>s7comm_plus</code>, <code>umas</code> eller <code>rocplus</code>. Felt innenfor hver protokoll (f.eks. <code>ams.cmdid</code>, <code>omron.command</code>) er ikke sjekket, så slå dem opp med <code>tshark -G fields | grep '^.*\tomron'</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Protokoll</th>
+<th>Port / EtherType</th>
+<th>Filter</th>
+<th>Farlig / interessant</th>
+<th>Identitetslekkasje</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Omron FINS</td>
+<td>UDP/TCP 9600 (ikke verifisert)</td>
+<td><code>omron</code></td>
+<td>0401 RUN, 0402 STOP; 0102 skriv (ikke verifisert); minneområde DM 0x82, CIO 0xB0, WR 0xB1</td>
+<td>0501 controller data read → modell/versjon (<a target="_blank" rel="noopener noreferrer" href="https://app.unpkg.com/node-red-contrib-omron-fins@0.5.0/files/supported-fins-commands.md">FINS-kommandoer</a>)</td>
+</tr>
+<tr>
+<td>PROFINET</td>
+<td>0x8892 (ikke verifisert); CM over DCE/RPC UDP 34964 (ikke verifisert)</td>
+<td><code>pn_dcp</code>, <code>pn_rt</code>, <code>pn_io</code>, <code>pn_ptcp</code></td>
+<td>DCP Set NameOfStation/IP, Signal, Factory Reset (ikke verifisert)</td>
+<td>DCP Identify-svar: NameOfStation, vendor/device-ID, IP</td>
+</tr>
+<tr>
+<td>HART-IP</td>
+<td>5094 TCP/UDP (<a target="_blank" rel="noopener noreferrer" href="https://github.com/cisagov/icsnpp-hart-ip">ICSNPP</a>)</td>
+<td><code>hart_ip</code></td>
+<td>Kmd 18 skriv tag, 6 polling-adresse, 42 reset, 79 (ikke verifisert)</td>
+<td>Kmd 0 unik ID, 13 tag, 20 lang tag (ikke verifisert)</td>
+</tr>
+<tr>
+<td>IEEE C37.118</td>
+<td>TCP 4712 kmd/cfg; data UDP 4713 (ikke verifisert) (<a target="_blank" rel="noopener noreferrer" href="https://manualslib.com/manual/1320175/Abb-Rec670.html?page=108">ABB</a>)</td>
+<td><code>synphasor</code></td>
+<td>CMD av/på (RTDOFF/RTDON), be om CFG/HDR</td>
+<td>CFG-2: stasjonsnavn, IDCODE, kanalnavn</td>
+</tr>
+<tr>
+<td>Beckhoff ADS/AMS</td>
+<td>TCP 48898, UDP 48899 discovery (ikke verifisert)</td>
+<td><code>ams</code></td>
+<td>0x3 Write, 0x5 Write Control (Run/Stop), 0x9 ReadWrite (<a target="_blank" rel="noopener noreferrer" href="https://infosys.beckhoff.com/content/1033/tc3_ads_intro/115847307.html">Beckhoff</a>)</td>
+<td>0x1 Read Device Info; UDP-discovery gir vertsnavn/NetId</td>
+</tr>
+<tr>
+<td>ANSI C12.22</td>
+<td>1153 TCP/UDP; multicast 224.0.2.4</td>
+<td><code>c1222</code></td>
+<td>EPSEM-skriving, prosedyrer (ikke verifisert); kan dekrypteres med nøkkeltabell</td>
+<td>Std Table 1: produsent, modell, serienr (<a target="_blank" rel="noopener noreferrer" href="https://wiki.wireshark.org/C12.22">wiki</a>)</td>
+</tr>
+<tr>
+<td>DLMS/COSEM</td>
+<td>4059 (<a target="_blank" rel="noopener noreferrer" href="https://github.com/bearxiong99/wireshark-dlms">plugin</a>)</td>
+<td><code>dlms</code></td>
+<td>SET, ACTION (frakobling, firmware) (ikke verifisert)</td>
+<td>Logisk enhetsnavn, OBIS 0.0.96.1.x (ikke verifisert)</td>
+</tr>
+<tr>
+<td>EtherCAT</td>
+<td>0x88A4 (ikke verifisert)</td>
+<td><code>ecat</code>, <code>ecat_mailbox</code>, <code>ethercat</code></td>
+<td>CoE SDO download, FoE firmware, EoE (ikke verifisert)</td>
+<td>CoE 0x1008–0x100A (ikke verifisert)</td>
+</tr>
+<tr>
+<td>POWERLINK</td>
+<td>0x88AB (ikke verifisert)</td>
+<td><code>epl</code></td>
+<td>ASnd SDO-skriving, NMT reset/stop (ikke verifisert)</td>
+<td>IdentResponse (ikke verifisert)</td>
+</tr>
+<tr>
+<td>LonTalk/CN-IP</td>
+<td>UDP 1628/1629 (<a target="_blank" rel="noopener noreferrer" href="https://wiki.wireshark.org/Protocols/CEA-852">wiki</a>)</td>
+<td><code>cnip</code>, <code>lon</code></td>
+<td>Nettverksstyring (ikke verifisert)</td>
+<td>Neuron ID 48 bit (ikke verifisert)</td>
+</tr>
+<tr>
+<td>Niagara Fox</td>
+<td>TCP 1911, 4911 TLS</td>
+<td><code>frame contains "fox hello"</code> + Follow TCP</td>
+<td>Innlogging, Workbench</td>
+<td>ASCII-hello: hostName, hostAddress, app.name/version, VM, OS (<a target="_blank" rel="noopener noreferrer" href="https://nmap.org/nsedoc/scripts/fox-info.html">nmap fox-info</a>)</td>
+</tr>
+<tr>
+<td>Emerson ROC Plus</td>
+<td>TCP/UDP 4000</td>
+<td>ingen; ICSNPP Zeek</td>
+<td>8 sett klokke, 11 skriv config, 17 login, 166 skriv punkt, 203 fil (<a target="_blank" rel="noopener noreferrer" href="https://github.com/cisagov/icsnpp-roc-plus">ICSNPP ROC</a>)</td>
+<td>6 ROC800-config</td>
+</tr>
+<tr>
+<td>TriStation (Triconex)</td>
+<td>1502, UDP eller TCP (kildene er uenige)</td>
+<td><code>udp.port==1502 || tcp.port==1502</code> + Nozomi <code>TriStation.lua</code></td>
+<td>Program append/download, start/halt</td>
+<td>Kontrollerversjon, prosjektnavn</td>
+</tr>
+<tr>
+<td>LS XGT FEnet</td>
+<td>TCP 2004, UDP 2005 (<a target="_blank" rel="noopener noreferrer" href="https://cimon.atlassian.net/wiki/x/3n9hp">CIMON</a>)</td>
+<td><code>xgt</code></td>
+<td>Skriv variabel, Run/Stop (ikke verifisert)</td>
+<td>«LSIS-XGT»-header (ikke verifisert)</td>
+</tr>
+<tr>
+<td>MQTT</td>
+<td>1883 (8883 TLS)</td>
+<td><code>mqtt</code></td>
+<td>Publish til kontroll-topics</td>
+<td>CONNECT client-ID, brukernavn/passord i klartekst</td>
+</tr>
+<tr>
+<td>GE-SRTP, BSAP, Genisys</td>
+<td>–</td>
+<td>ICSNPP Zeek</td>
+<td>–</td>
+<td>–</td>
+</tr>
+</tbody>
+</table>
+{% endraw %}
+</section>
+
+<section class="card wide" data-cat="pcap_ics">
+  <h2>PCAP / ICS: Ukjent protokoll</h2>
+{% raw %}
+<p><strong>Arbeidsflyt:</strong>
+1. Slå opp porten (ICSNPP-standardporter, nmap-services, tabellen over).
+2. Prøv Decode As (høyreklikk → Decode As → port → f.eks. <code>omron</code>, <code>xgt</code>, <code>ams</code>, <code>mbrtu</code>) og slå på <code>*_heur</code> under Analyze → Enabled Protocols.
+3. Installer en community-Lua-dissektor i <code>%APPDATA%\Wireshark\plugins</code> eller <code>~/.config/wireshark/plugins</code> (<a target="_blank" rel="noopener noreferrer" href="https://github.com/NozomiNetworks/tricotools">tricotools</a>).
+4. Hvis ingenting virker, reverser feltene selv.</p>
+<pre><code class="language-bash">tshark -r x.pcap -Y &quot;tcp.port==N &amp;&amp; tcp.len&gt;0&quot; -T fields -e frame.number -e tcp.srcport -e tcp.payload &gt; p.tsv
+tshark -r x.pcap -Y &quot;tcp.port==N &amp;&amp; tcp.len&gt;0&quot; -T fields -e tcp.payload | xxd -r -p | strings -n 4
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Mønster i payload</th>
+<th>Tolkning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Konstante bytes på offset 0</td>
+<td>Magic / protokoll-ID</td>
+</tr>
+<tr>
+<td>2/4 byte = resterende lengde (test BE og LE)</td>
+<td>Lengdefelt</td>
+</tr>
+<tr>
+<td>Byte som øker per forespørsel og ekkoes i svaret</td>
+<td>Transaksjons-/invoke-ID</td>
+</tr>
+<tr>
+<td>Byte med få verdier som varierer med operasjonen; svaret er ofte op | 0x80</td>
+<td>Opkode</td>
+</tr>
+<tr>
+<td>Siste 2/4 byte endres med alt</td>
+<td>CRC16/32 (test med crcmod eller CyberChef)</td>
+</tr>
+<tr>
+<td>Høy entropi i hele payloaden</td>
+<td>TLS/kryptert, så let etter nøkkel eller håndtrykk</td>
+</tr>
+<tr>
+<td>Lesbare ASCII-sekvenser</td>
+<td>Tekstprotokoll (som Fox)</td>
+</tr>
+</tbody>
+</table>
+<p>Minimal Lua-dissektor (<a target="_blank" rel="noopener noreferrer" href="https://www.wireshark.org/docs/wsdg_html_chunked/lua_module_Proto">WSDG Proto</a>):</p>
+<pre><code class="language-lua">local p = Proto(&quot;myot&quot;,&quot;My OT&quot;)
+local f_op = ProtoField.uint8(&quot;myot.op&quot;,&quot;Opcode&quot;,base.HEX)
+p.fields = {f_op}
+function p.dissector(tvb,pinfo,tree)
+  pinfo.cols.protocol = &quot;MYOT&quot;
+  local t = tree:add(p,tvb())
+  t:add(f_op,tvb(0,1))
+end
+DissectorTable.get(&quot;tcp.port&quot;):add(N,p)
+</code></pre>
+<p>Alternativer: en Scapy-klasse (<code>fields_desc</code> + <code>bind_layers(TCP, MyProto, dport=N)</code>), Kaitai <code>.ksy</code>, eller Zeek med egen port (<code>redef HART_IP::tcp_ports += { 12345/tcp };</code>) (<a target="_blank" rel="noopener noreferrer" href="https://packages.zeek.org/packages/view/5f524dc7-ccae-11ef-b651-0a07658956f9">Zeek</a>).</p>
+{% endraw %}
+</section>
+
+<section class="card wide" data-cat="pcap_ics">
+  <h2>PCAP / ICS: Asset-inventar</h2>
+{% raw %}
+<p><strong>Arbeidsflyt:</strong>
+1. <code>-z endpoints,eth</code> med navneoppløsning av fysiske adresser (OUI → Siemens, Rockwell, Schneider).
+2. Kjør filtrene under og eksporter identitetsfeltene.
+3. Lag tabellen IP | MAC/OUI | rolle (master/slave ut fra hvem som starter) | protokoller | vendor/modell/firmware.
+4. For store opptak: Zeek + ICSNPP eller Malcolm (<a target="_blank" rel="noopener noreferrer" href="https://inl.gov/content/uploads/2023/07/Network-Traffic-Analysis-with-Malcolm.pdf">INL Malcolm</a>).</p>
+<p>GRASSMARLIN er pensjonert (ikke verifisert).</p>
+<table>
+<thead>
+<tr>
+<th>Kilde</th>
+<th>Filter → felt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>EtherNet/IP</td>
+<td><code>enip.command == 0x0063</code> → <code>enip.lir.name</code>, <code>.vendor</code>, <code>.serial</code>, <code>.revision</code>, <code>enip.sinaddr</code></td>
+</tr>
+<tr>
+<td>CIP Identity</td>
+<td><code>cip.id.product_name</code>, <code>cip.id.serial_number</code></td>
+</tr>
+<tr>
+<td>Siemens S7</td>
+<td><code>s7comm.param.userdata.funcgroup == 4</code> → <code>s7comm.szl.xy11.0001.anz</code> (MLFB), <code>.ausbg</code> (firmware)</td>
+</tr>
+<tr>
+<td>Modbus</td>
+<td><code>modbus.mei == 14</code> → <code>modbus.object_str_value</code></td>
+</tr>
+<tr>
+<td>BACnet</td>
+<td><code>bacapp.unconfirmed_service == 0</code> → <code>bacapp.vendor_identifier</code>; readProperty 70/121/44</td>
+</tr>
+<tr>
+<td>PROFINET</td>
+<td><code>pn_dcp</code> (Identify-svar)</td>
+</tr>
+<tr>
+<td>MMS</td>
+<td><code>mms.identify</code> → <code>mms.vendorName</code>, <code>mms.modelName</code>, <code>mms.revision</code></td>
+</tr>
+<tr>
+<td>OPC UA</td>
+<td><code>opcua.ProductName</code>, <code>opcua.ApplicationUri</code></td>
+</tr>
+<tr>
+<td>Fox</td>
+<td><code>frame contains "fox hello"</code></td>
+</tr>
+<tr>
+<td>L2/IT</td>
+<td><code>lldp || cdp</code>, <code>dhcp.option.hostname || dhcp.option.vendor_class_id</code>, <code>nbns</code>, <code>http.server</code></td>
+</tr>
+<tr>
+<td>Pcapper</td>
+<td><code>--hosts --hostname --hostdetails --lldp --dhcp</code></td>
+</tr>
+</tbody>
+</table>
+{% endraw %}
+</section>
+
+<section class="card wide" data-cat="pcap_ics">
+  <h2>PCAP / ICS: ICS-skadevare</h2>
+{% raw %}
+<table>
+<thead>
+<tr>
+<th>Skadevare</th>
+<th>Mønster på nettet</th>
+<th>Filter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Industroyer2</td>
+<td>Ren IEC 104-klient (ikke obfuskert): STARTDT, så type 46 (C_DC) og 45 (C_SC) med COT 6 til hardkodede IOA-lister, ca. 3 s mellom hver, én tråd per RTU, ignorerer feil. Netresec-pcap: 192.168.121.2 (IOA 1250–1265), 192.168.122.2 (1101–1108), 10.82.40.105 (1101–1404 + 130202…) (<a target="_blank" rel="noopener noreferrer" href="https://netresec.com/?b=224e357">Netresec</a>)</td>
+<td><code>iec60870_asdu.typeid in {45 46} &amp;&amp; iec60870_asdu.causetx==6</code>; list (addr, ioa) per <code>ip.dst</code>; <code>iec60870_asdu.nega==1</code> = feil adresser; direkte execute (<code>.se==0</code>) uten select</td>
+</tr>
+<tr>
+<td>Industroyer (2016)</td>
+<td>Moduler for IEC 101/104, IEC 61850 MMS (GetNameList/Read av CSWI/XCBR, så skriving av <code>Oper.ctlVal</code>), OPC DA (DCOM 135) og SIPROTEC-DoS på UDP 50000 (ikke verifisert)</td>
+<td><code>mms.getNameList</code>, <code>mms.write</code>, <code>udp.port==50000</code>, <code>dcerpc</code></td>
+</tr>
+<tr>
+<td>Triton/TRISIS</td>
+<td>EWS → Triconex SIS på 1502 (Mandiant: UDP, Netresec: TCP). Sekvens: hent status, legg til/endre program, sjekk; feil kan trippe SIS (<a target="_blank" rel="noopener noreferrer" href="https://cloud.google.com/blog/topics/threat-intelligence/totally-tubular-treatise-triton-and-tristation/">Mandiant</a>, <a target="_blank" rel="noopener noreferrer" href="https://netresec.com/?b=189158c">Netresec</a>)</td>
+<td><code>udp.port==1502 || tcp.port==1502</code> + Nozomi <code>TriStation.lua</code>; <code>malware_exec.pcap</code> i tricotools er et eksempel (<a target="_blank" rel="noopener noreferrer" href="https://github.com/NozomiNetworks/tricotools">tricotools</a>)</td>
+</tr>
+</tbody>
+</table>
+{% endraw %}
+</section>
+
+<section class="card wide" data-cat="pcap_ics">
+  <h2>PCAP / ICS: Skjulte kanaler i ICS-CTF</h2>
+{% raw %}
+<p>Lemay-datasettet bruker LSB i Modbus som skjult kanal (<code>channel_*</code>-filer). Den nøyaktige kodingen er ikke bekreftet, så les CSET 2016-artikkelen (<a target="_blank" rel="noopener noreferrer" href="https://arxiv.org/pdf/2102.05631">survey</a>). Gjør om hex/desimal til tekst med <code>xxd -r -p</code> eller Python.</p>
+<table>
+<thead>
+<tr>
+<th>Bærer</th>
+<th>Kommando</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Transaksjons-ID (ikke-monoton = mistenkelig; hi/lo-byte som tegn)</td>
+<td><code>-Y "mbtcp &amp;&amp; tcp.dstport==502" -T fields -e mbtcp.trans_id</code></td>
+</tr>
+<tr>
+<td>Unit-ID / protokoll-ID</td>
+<td><code>-T fields -e mbtcp.unit_id -e mbtcp.prot_id | sort | uniq -c</code></td>
+</tr>
+<tr>
+<td>Unntakskoder</td>
+<td><code>-Y modbus.exception_code -T fields -e modbus.exception_code</code></td>
+</tr>
+<tr>
+<td>Register-LSB</td>
+<td><code>-T fields -e modbus.regval_uint16 -E occurrence=a -E aggregator=,</code> → <code>v &amp; 1</code></td>
+</tr>
+<tr>
+<td>Coil-mønstre FC15</td>
+<td><code>-e modbus.bitval</code></td>
+</tr>
+<tr>
+<td>Bytes etter MBAP-lengden</td>
+<td><code>-Y "mbtcp &amp;&amp; tcp.len != mbtcp.len + 6" -e tcp.payload</code></td>
+</tr>
+<tr>
+<td>FC43-strenger, FC8-ekkodata, FC17, FC20/21 filrecords</td>
+<td><code>-e modbus.object_str_value -e modbus.diagnostic.return_query_data.request</code></td>
+</tr>
+<tr>
+<td>Ikke-Modbus på 502 (T0885)</td>
+<td><code>-Y "tcp.port==502 &amp;&amp; !mbtcp &amp;&amp; tcp.len&gt;0" -e tcp.payload</code></td>
+</tr>
+<tr>
+<td>IP/TCP-felt</td>
+<td><code>-e ip.id -e ip.ttl -e tcp.urgent_pointer -e tcp.window_size_value</code></td>
+</tr>
+<tr>
+<td>Timing (deltaer → bits mot terskel)</td>
+<td><code>-2 -R "ip.src==A &amp;&amp; ip.dst==B &amp;&amp; modbus" -e frame.time_delta_displayed</code></td>
+</tr>
+<tr>
+<td>GOOSE/DNP3-sekvenser</td>
+<td><code>-e goose.stNum -e goose.sqNum</code>; <code>-e dnp3.al.seq</code></td>
+</tr>
+<tr>
+<td>Padding / ICMP / VLAN</td>
+<td><code>eth.padding</code>, <code>data.data</code> i ICMP, ARP-padding, VLAN-tagger</td>
+</tr>
+<tr>
+<td>S7 SZL-sekvenser</td>
+<td><code>-e s7comm.data.userdata.szl_id</code></td>
+</tr>
+<tr>
+<td>Rå hex av felt</td>
+<td><code>-e @felt</code></td>
+</tr>
+</tbody>
+</table>
+{% endraw %}
+</section>
+<!-- ===== DEEP RESEARCH: END ===== -->
+
 <!-- ===================== WEB ===================== -->
 <section class="card wide" data-cat="web">
   <h2>Web</h2>
@@ -271,6 +1669,87 @@
   </ul>
 </section>
 
+<!-- ===== DEEP RESEARCH PICO crypto: START ===== -->
+<section class="card wide" data-cat="crypto">
+  <h2>Krypto: picoCTF-teknikker</h2>
+{% raw %}
+<p>Kilden er én linje per oppgave i <a target="_blank" rel="noopener noreferrer" href="https://picoctfsolutions.com/posts/picoctf-2026-guide">picoCTF 2026 Guide</a>, i tillegg til enkelte writeups. Fellesmønsteret i 2026-krypto er å <strong>lese kildekoden og finne den ene lekkede eller for lille parameteren</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Signal i oppgaven</th>
+<th>Teknikk</th>
+<th>Verktøy / mønster</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>e</code> enorm, nær <code>n</code> (Small Trouble)</td>
+<td>Wiener (liten d via kjedebrøk)</td>
+<td><code>owiener.attack(e,n)</code>, RsaCtfTool <code>--attack wiener</code></td>
+</tr>
+<tr>
+<td>To chiffertekster av relaterte meldinger, samme <code>n</code> (Related Messages)</td>
+<td>Franklin-Reiter</td>
+<td>Sage: polynom-GCD av <code>x^e-c1</code> og <code>(a*x+b)^e-c2</code> over <code>Zmod(n)</code>; egen Euklid-løkke hvis <code>.gcd</code> feiler. Relasjonen (a, b) er ikke bekreftet</td>
+</tr>
+<tr>
+<td>Egen primtallsgenerator (EVEN RSA)</td>
+<td><code>n</code> partall ⇒ p = 2 (<a target="_blank" rel="noopener noreferrer" href="https://p4wnda.github.io/picoCTF-even-rsa-can-be-broken">writeup</a>)</td>
+<td>Sjekk <code>n%2</code>, <code>gcd(n1,n2)</code> på tvers av tilkoblinger</td>
+</tr>
+<tr>
+<td>Bilde + RSA (StegoRSA)</td>
+<td>Nøkkel i EXIF</td>
+<td><code>exiftool</code>, <code>bytes.fromhex</code>, <code>openssl pkeyutl -decrypt</code></td>
+</tr>
+<tr>
+<td>DH med lekket eksponent (Shared Secrets) – <strong>ikke</strong> Pohlig-Hellman</td>
+<td>Regn ut delt hemmelighet direkte</td>
+<td><code>pow(B, a, p)</code>, utled nøkkel som kildekoden gjør</td>
+</tr>
+<tr>
+<td>LFSR (shift registers)</td>
+<td>8-bits frø ⇒ brute force 256 tilstander; generelt Berlekamp-Massey med 2n bits</td>
+<td>Sjekk kjent prefiks <code>picoCTF{</code></td>
+</tr>
+<tr>
+<td>Nøkkel fra tid (Timestamped Secrets)</td>
+<td>Søk i tidsvindu rundt T0 (mtime, logg); <code>random.seed(int(time.time()))</code></td>
+<td>Løkke over <code>t</code>, prøv dekryptering. KDF ikke bekreftet</td>
+</tr>
+<tr>
+<td>JPG + «atbash» (HideToSee)</td>
+<td>steghide med tomt passord, så Atbash (<a target="_blank" rel="noopener noreferrer" href="https://ir0nstone.gitbook.io/writeups/picogym/cryptography/hidetosee">writeup</a>)</td>
+<td><code>steghide extract -sf img.jpg -p ""</code>, <code>stegseek</code>, <code>tr</code></td>
+</tr>
+<tr>
+<td>To lister med samme linjerekkefølge (credstuff)</td>
+<td>Linjenummer-kobling, så ROT13 (<a target="_blank" rel="noopener noreferrer" href="https://ctftime.org/writeup/33018">CTFtime</a>)</td>
+<td><code>grep -n</code>, <code>sed -n "Np"</code>, <code>tr 'A-Za-z' 'N-ZA-Mn-za-m'</code></td>
+</tr>
+<tr>
+<td>Stor kryptert ordliste (spelling-quiz)</td>
+<td>Monoalfabetisk substitusjon, løs nøkkelen på ordlisten</td>
+<td>quipqiup, <code>subbreaker</code>, <code>str.maketrans</code></td>
+</tr>
+<tr>
+<td>Tall mod 37/41 (basic-mod1/2)</td>
+<td>Alfabet A–Z, 0–9, <code>_</code>; mod / modulær invers (ikke verifisert)</td>
+<td><code>pow(x,-1,41)</code></td>
+</tr>
+<tr>
+<td>Tallrekke 1–26 (The Numbers)</td>
+<td>A1Z26 (ikke verifisert)</td>
+<td><code>chr(n+64)</code></td>
+</tr>
+</tbody>
+</table>
+{% endraw %}
+</section>
+<!-- ===== DEEP RESEARCH PICO crypto: END ===== -->
+
+
 <!-- ===================== REVERSING ===================== -->
 <section class="card wide" data-cat="reversing">
   <h2>Reverse engineering og pwn</h2>
@@ -300,6 +1779,78 @@
     <li><strong>angr</strong> for symbolsk eksekvering (finn input som gir riktig gren). Stripped Go/Rust: GoReSym.</li>
   </ul>
 </section>
+
+<!-- ===== DEEP RESEARCH PICO reversing: START ===== -->
+<section class="card wide" data-cat="reversing">
+  <h2>Reversing: picoCTF-teknikker</h2>
+{% raw %}
+<p>Kilden er én linje per oppgave i <a target="_blank" rel="noopener noreferrer" href="https://picoctfsolutions.com/posts/picoctf-2026-guide">picoCTF 2026 Guide</a>, i tillegg til enkelte writeups. Fellesmønsteret i 2026-krypto er å <strong>lese kildekoden og finne den ene lekkede eller for lille parameteren</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Signal</th>
+<th>Teknikk</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mange binærer, kort tidsfrist (Autorev 1)</td>
+<td>Skript med pwntools + Capstone eller byte-mønster (<code>c7 45 fc</code> = <code>mov dword [rbp-4], imm32</code>) (<a target="_blank" rel="noopener noreferrer" href="https://infosecwriteups.com/picoctf-writeup-autorev-1-180a9f350d8f?gi=31bf20eef999">writeup</a>)</td>
+</tr>
+<tr>
+<td>UPX-signatur (Hidden Cipher 1)</td>
+<td><code>upx -d</code>, så finn XOR-nøkkelen ved siden av chifferteksten</td>
+</tr>
+<tr>
+<td>Sammenligning med passord/hash (Bypass Me, Secure Password Database)</td>
+<td>Ikke reverser hashen. Sett breakpoint ved <code>strcmp</code>/retur og les registeret: <code>b *addr</code>, <code>finish</code>, <code>p/x $rax</code>, <code>x/s $rsi</code></td>
+</tr>
+<tr>
+<td>To kontroller som er uenige (Gatekeeper)</td>
+<td>Les begge i Ghidra og finn en representasjon (hex) som passerer begge</td>
+</tr>
+<tr>
+<td>Utdata = tegn × svar (Hidden Cipher 2)</td>
+<td>Del på svaret per tegn</td>
+</tr>
+<tr>
+<td>TCP-strøm + forskyvning (Silent Stream)</td>
+<td><code>tshark -qz follow,tcp,raw,N</code>, så <code>(b-K)%256</code></td>
+</tr>
+<tr>
+<td><code>.xpi</code>/<code>.crx</code> (The Add/On Trap)</td>
+<td>Det er zip: <code>unzip</code>, les <code>manifest.json</code>, grep JS etter base64/<code>atob</code>/charCode</td>
+</tr>
+<tr>
+<td>Python-tolker med labels (Flag Hunters)</td>
+<td>Injiser kommando via skilletegn i input. Les split-logikken, siden writeups er uenige</td>
+</tr>
+<tr>
+<td><code>eval(input+'()')</code> (Picker)</td>
+<td>Kall uåpnet funksjon; ved filter, bruk et annet uttrykk</td>
+</tr>
+<tr>
+<td>Unicode med «rare» tegn (Transformation)</td>
+<td>To tegn per kodepunkt: <code>s.encode('utf-16-be')</code></td>
+</tr>
+<tr>
+<td><code>mov BYTE PTR [rbp-..],0x..</code> (ASCII FTW)</td>
+<td>Les immediates med <code>objdump -d -M intel</code> og hex-dekod</td>
+</tr>
+<tr>
+<td>«Hva er eax» (Bit-O-Asm, GDB baby step)</td>
+<td><code>disas main</code>, <code>b *main+NN</code>, <code>info registers eax</code>, svar i desimal (ikke verifisert)</td>
+</tr>
+<tr>
+<td>APK (Pico Bank, M1n10n'5_53cr37 – teknikk ikke bekreftet)</td>
+<td><code>apktool d</code>, <code>jadx-gui</code>, grep ressurser etter hex/base64 (<a target="_blank" rel="noopener noreferrer" href="https://ed-george.github.io/articles/07-08-2021/pico-ctf-droids">droids</a>)</td>
+</tr>
+</tbody>
+</table>
+{% endraw %}
+</section>
+<!-- ===== DEEP RESEARCH PICO reversing: END ===== -->
+
 
 <!-- ===================== FORENSICS ===================== -->
 <section class="card wide" data-cat="forensics">
@@ -404,6 +1955,62 @@
     <li><strong>AD CS:</strong> certipy (ESC1–ESC8).</li>
   </ul>
 </section>
+
+<!-- ===== DEEP RESEARCH PICO other: START ===== -->
+<section class="card wide" data-cat="other">
+  <h2>Annet: picoCTF General Skills</h2>
+{% raw %}
+<p>Kilden er én linje per oppgave i <a target="_blank" rel="noopener noreferrer" href="https://picoctfsolutions.com/posts/picoctf-2026-guide">picoCTF 2026 Guide</a>, i tillegg til enkelte writeups. Fellesmønsteret i 2026-krypto er å <strong>lese kildekoden og finne den ene lekkede eller for lille parameteren</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Signal</th>
+<th>Teknikk</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Git-repo med tilgangssjekk (MY GIT)</td>
+<td>Forfalsk forfatteridentitet: <code>git log --format='%an &lt;%ae&gt;'</code>, <code>git config user.name/email</code>, commit + push. Historikk: <code>git log -p --all</code>, <code>git reflog</code>, <code>git fsck --lost-found</code></td>
+</tr>
+<tr>
+<td>Utskriftsserver (Printer Shares 1–3)</td>
+<td><code>smbclient -L //H -N -p P</code>; brute force <code>nxc smb H -u u -p liste</code>; skrivbar share + cron (<a target="_blank" rel="noopener noreferrer" href="https://github.com/reeper316099/PicoCTF-Writeups-2026-LSCSC/blob/main/General%20Skills/printer_shares.md">writeup</a>)</td>
+</tr>
+<tr>
+<td>Personopplysninger + hash (Password Profiler)</td>
+<td><code>cupp -i</code> → <code>hashcat -m 100</code> (SHA-1) / <code>john --format=raw-sha1</code></td>
+</tr>
+<tr>
+<td>Oppdelt arkiv (Piece by Piece)</td>
+<td><code>cat part_* &gt; all.zip</code> (sjekk rekkefølge med <code>ls -v</code>), <code>zip -s 0 split.zip --out full.zip</code>, <code>unzip -P</code></td>
+</tr>
+<tr>
+<td>Be om eksakte bytes (bytemancy)</td>
+<td><code>python3 -c 'import sys;sys.stdout.buffer.write(b"\x41"*N)' | nc</code>; pass på <code>\n</code>. Format ikke bekreftet</td>
+</tr>
+<tr>
+<td>Ping-felt (ping-cmd)</td>
+<td>Kommandoinjeksjon: <code>;</code>, <code>&amp;&amp;</code>, <code>|</code>, <code>$( )</code>, <code>%0a</code></td>
+</tr>
+<tr>
+<td>Kjede av transformasjoner (Undo, MultiCode)</td>
+<td>Reverser i omvendt rekkefølge; CyberChef Magic</td>
+</tr>
+<tr>
+<td><code>sudo -l</code> viser emacs (SUDO MAKE ME A SANDWICH)</td>
+<td>GTFOBins: <code>sudo emacs -Q -nw --eval '(term "/bin/sh")'</code></td>
+</tr>
+<tr>
+<td>Flagg delt i logg (Log Hunt)</td>
+<td><code>grep FLAGPART | awk '!seen[$0]++'</code> (dedup med rekkefølge, ikke <code>uniq</code>)</td>
+</tr>
+</tbody>
+</table>
+{% endraw %}
+</section>
+<!-- ===== DEEP RESEARCH PICO other: END ===== -->
+
 
 </div>
 <p class="muted" id="methodology-empty" hidden>Ingen kort matcher filteret.</p>
