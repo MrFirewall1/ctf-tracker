@@ -218,6 +218,186 @@
   </ul>
 </section>
 
+<section class="card wide" data-cat="generelt">
+  <h2>Topp 10 hull (oversikt)</h2>
+  <table>
+    <thead><tr><th>#</th><th>Hull</th><th>Første grep</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>tshark-uttrekk fra ICS-PCAP</td><td><code>tshark -T fields -e modbus.func_code -e modbus.regval_uint16</code></td></tr>
+      <tr><td>2</td><td>Dekoding av registerverdier</td><td>bytes(vals), struct, bit-til-byte, matplotlib</td></tr>
+      <tr><td>3</td><td>Modbus-adressering og retning</td><td>filtrer <code>tcp.dstport==502</code> og <code>func_code==16</code></td></tr>
+      <tr><td>4</td><td>Live-snakk med PLS</td><td>pymodbus, python-snap7, modbus-cli</td></tr>
+      <tr><td>5</td><td>IEC 104 og IEC 61850 (GOOSE/MMS)</td><td>filtre iec60870_104, goose, mms</td></tr>
+      <tr><td>6</td><td>Lese/simulere PLS-logikk (ST)</td><td>map %QX til coil, simuler i Python</td></tr>
+      <tr><td>7</td><td>PCAP-reparasjon og statistikk</td><td>pcapfix, editcap, tshark -z io,phs</td></tr>
+      <tr><td>8</td><td>Windows-logger (EVTX) og DFIR</td><td>EvtxECmd, Hayabusa, Chainsaw</td></tr>
+      <tr><td>9</td><td>ZIP known-plaintext og stegseek</td><td>bkcrack, stegseek</td></tr>
+      <tr><td>10</td><td>Moderne web og AD</td><td>ffuf, jwt_tool, SSTImap; BloodHound, impacket</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="card wide" data-cat="pcap_ics">
+  <h2>PCAP / ICS: tshark-uttrekk og registerdekoding</h2>
+  <p>Writeups løser Modbus-oppgaver med tshark-uttrekk og verdidekoding, ikke bare Wireshark-filtre.</p>
+  <ul>
+    <li>Oversikt: <code>tshark -r f.pcap -q -z io,phs</code> og <code>-z conv,tcp</code>.</li>
+    <li>Tell registre: <code>tshark -r f.pcap -Y modbus -T fields -e modbus.regnum16</code>, tell med <code>sort</code> + <code>uniq -c</code>.</li>
+    <li>Hent skriveverdier: <code>tshark -r f.pcap -Y 'modbus.func_code==16' -T fields -e modbus.reference_num -e modbus.regval_uint16</code>.</li>
+    <li>Velg én retning: legg til <code>and tcp.dstport==502</code> for kun requests.</li>
+    <li>Ikke-standard port: <code>tshark -d tcp.port==5020,mbtcp</code>.</li>
+  </ul>
+  <table>
+    <thead><tr><th>Mønster</th><th>Kjennetegn</th><th>Dekoding</th></tr></thead>
+    <tbody>
+      <tr><td>Ett tegn per register</td><td>verdier 32–126</td><td><code>bytes(vals)</code></td></tr>
+      <tr><td>To tegn per register</td><td>verdier rundt 0x4142</td><td><code>v.to_bytes(2,'big')</code>, prøv også little</td></tr>
+      <tr><td>Bitstrøm</td><td>register veksler 0/1</td><td>slå sammen bitene, <code>int(b,2).to_bytes(...)</code>, kjør <code>file</code></td></tr>
+      <tr><td>Flyttall</td><td>to registre, rare heltall</td><td><code>struct.unpack('&gt;f', struct.pack('&gt;HH', a, b))</code></td></tr>
+      <tr><td>Tegning</td><td>mange måledata-verdier</td><td>plott med matplotlib</td></tr>
+      <tr><td>Tidskanal</td><td>varierende tidsavstand</td><td><code>-e frame.time_delta_displayed</code>, kort/lang = 0/1</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li>Adresseområder: coils 0xxxx, discrete 1xxxx, input registers 3xxxx, holding registers 4xxxx (40001 = adresse 0 på tråden).</li>
+    <li>Coil fra PLS-adresse: <code>%QX52.2</code> = coil 52*8+2 = 418.</li>
+    <li>Unit ID (<code>mbtcp.unit_id</code>) må stemme live; ukjent, skann 1–247.</li>
+    <li>Funksjonskoder: FC8 Diagnostics, FC23 Read/Write Multiple, FC43/14 Read Device Identification, FC90 Schneider UMAS.</li>
+    <li>Modbus RTU (seriell): ingen MBAP-header, men CRC-16 med lav byte først.</li>
+  </ul>
+</section>
+
+<section class="card wide" data-cat="pcap_ics">
+  <h2>PCAP / ICS: live PLS og protokoller</h2>
+  <ul>
+    <li><strong>Modbus:</strong> pymodbus/umodbus eller modbus-cli. <code>c.read_holding_registers(4, count=40, slave=52)</code>.</li>
+    <li><strong>Siemens S7:</strong> python-snap7 — <code>connect(ip,0,1)</code>, <code>get_cpu_info()</code>, <code>plc_stop()</code>, brute-force DB med <code>db_read(n,0,64)</code>.</li>
+    <li><strong>IEC 104:</strong> liten master i Python (socket + struct): STARTDT, så select og execute på en IOA.</li>
+    <li><strong>Node-RED/HMI:</strong> sjekk port 1880 og 8080; OpenPLC default openplc/openplc.</li>
+  </ul>
+  <table>
+    <thead><tr><th>Protokoll</th><th>Se etter</th><th>Filter</th></tr></thead>
+    <tbody>
+      <tr><td>DNP3 (20000)</td><td>FC3 Select, 4 Operate, 5 Direct Operate, 13/14 Restart</td><td><code>dnp3.al.func == 5</code></td></tr>
+      <tr><td>IEC 60870-5-104 (2404)</td><td>ASDU-type, IOA, select før execute, replay</td><td><code>iec60870_104</code></td></tr>
+      <tr><td>IEC 61850 GOOSE</td><td>Lag 2 (EtherType 0x88B8); hopp i stNum/sqNum = replay</td><td><code>goose</code></td></tr>
+      <tr><td>IEC 61850 MMS (102)</td><td>datapunkter som XCBR1.Pos.Oper.ctlVal</td><td><code>mms</code></td></tr>
+      <tr><td>S7comm / S7comm-plus (102)</td><td>les/skriv minne, CPU-info, klokke</td><td><code>s7comm</code></td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li>Angrepsmønstre: ARP-spoofing, replay, falske måleverdier, flooding, skanning av funksjonskoder.</li>
+    <li>Firmware: unblob (flere formater enn <code>binwalk -e</code>), <code>binwalk -A</code>/cpu_rec for arkitektur, unsquashfs så grep passwd/shadow/nøkler, qemu-arm-static + chroot.</li>
+    <li>PLS-logikk: les .st, finn utganger (%QX) og timere (TON), map til coil, simuler i Python.</li>
+    <li>Verktøy: Zeek + ICSNPP-parsere, NetworkMiner.</li>
+  </ul>
+</section>
+
+<section class="card wide" data-cat="forensics">
+  <h2>Forensics: bildereparasjon, minne og Windows-logger (DFIR)</h2>
+  <table>
+    <thead><tr><th>Teknikk</th><th>Når</th><th>Eksempel</th></tr></thead>
+    <tbody>
+      <tr><td>pngcheck og IHDR-fiks</td><td>PNG åpner ikke / avkuttet</td><td><code>pngcheck -v bilde.png</code>; endre høyden i IHDR + ny CRC</td></tr>
+      <tr><td>stegseek</td><td>steghide-JPG, ukjent passord</td><td><code>stegseek bilde.jpg rockyou.txt</code></td></tr>
+      <tr><td>foremost / photorec</td><td>filer limt inn i disk/minne</td><td><code>foremost -i dump.bin -o ut/</code></td></tr>
+      <tr><td>Få farger = få biter</td><td>bilde med 2/4/8 farger</td><td>hver farge et symbol; 4 farger = 2 biter</td></tr>
+      <tr><td>MemProcFS</td><td>bla minnedump som mapper</td><td>monter, les proc-v.txt for kommandolinjer</td></tr>
+      <tr><td>Volatility flere plugins</td><td>etter pslist/pstree</td><td>malfind, filescan + dumpfiles, envars, registry.printkey</td></tr>
+      <tr><td>Ulagret Notepad-tekst</td><td>flagg skrevet, ikke lagret</td><td>dump prosessen, <code>strings -el</code> (UTF-16)</td></tr>
+      <tr><td>EVTX til tidslinje</td><td>.evtx-filer</td><td><code>EvtxECmd -f fil.evtx --json ut/</code>; Hayabusa/Chainsaw</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li><strong>Sysmon-IDer:</strong> 1 prosess, 3 nettverk, 11 fil, 22 DNS.</li>
+    <li><strong>Security-IDer:</strong> 4624/4625 innlogging, 4688 prosess, 4720 ny bruker, 7045 ny tjeneste, 4104 PowerShell-skriptblokk.</li>
+    <li><strong>Disk:</strong> $MFT (MFTECmd), prefetch, Amcache → Timeline Explorer.</li>
+  </ul>
+</section>
+
+<section class="card wide" data-cat="forensics">
+  <h2>Nettverk / PCAP (ikke-ICS)</h2>
+  <table>
+    <thead><tr><th>Teknikk</th><th>Når</th><th>Eksempel</th></tr></thead>
+    <tbody>
+      <tr><td>Statistikk først</td><td>hver pcap</td><td>Protocol Hierarchy, Conversations, Endpoints</td></tr>
+      <tr><td>Eksporter filer</td><td>HTTP/SMB/FTP</td><td>File → Export Objects; <code>tshark --export-objects http,ut/</code></td></tr>
+      <tr><td>Reparer pcap</td><td>nekter å åpne</td><td><code>pcapfix f.pcap</code>; <code>editcap -T ether</code></td></tr>
+      <tr><td>Dekrypter TLS</td><td>keylog eller svak RSA</td><td>Preferences → TLS → keylog (RSA virker kun uten ECDHE)</td></tr>
+      <tr><td>USB-tastatur</td><td>usb.capdata 8-byte</td><td><code>-e usb.capdata</code>; byte 0 Shift, byte 2 tastekode (HID)</td></tr>
+      <tr><td>USB-mus/penn</td><td>x/y-deltaer</td><td>summer deltaene og plott</td></tr>
+      <tr><td>DNS-eksfiltrering</td><td>lange subdomener/TXT</td><td><code>-e dns.qry.name</code>, dekod base32/hex</td></tr>
+      <tr><td>NTLM</td><td>NTLMSSP i trafikken</td><td>bygg NetNTLMv2, <code>hashcat -m 5600</code></td></tr>
+      <tr><td>WiFi</td><td>EAPOL-handshake</td><td><code>aircrack-ng -w rockyou.txt f.pcap</code></td></tr>
+    </tbody>
+  </table>
+  <p class="muted">tshark til uttrekk (sort, uniq, grep, Python), Wireshark-GUI til utforsking. Verktøy: NetworkMiner, Zeek.</p>
+</section>
+
+<section class="card wide" data-cat="crypto">
+  <h2>Krypto: RSA-angrep og mer</h2>
+  <p>Prøv <code>RsaCtfTool --publickey key.pem --private</code> først, så riktig angrep manuelt:</p>
+  <table>
+    <thead><tr><th>Signal</th><th>Angrep</th><th>Verktøy</th></tr></thead>
+    <tbody>
+      <tr><td>Liten n (under ca. 300 siffer)</td><td>faktoriser direkte</td><td>factordb.com, sympy.factorint</td></tr>
+      <tr><td>p og q ligger nær hverandre</td><td>Fermat</td><td>RsaCtfTool</td></tr>
+      <tr><td>Liten e (3), liten melding</td><td>ta e-te rot av c</td><td><code>gmpy2.iroot(c, 3)</code></td></tr>
+      <tr><td>Liten e, samme melding til flere</td><td>Håstad broadcast</td><td>CRT + rot</td></tr>
+      <tr><td>Stor e (nær n)</td><td>Wiener (liten d)</td><td>RsaCtfTool, owiener</td></tr>
+      <tr><td>Samme n, to e-er</td><td>common modulus</td><td>utvidet Euklid</td></tr>
+      <tr><td>Kjenner deler av p</td><td>Coppersmith</td><td>SageMath small_roots</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li>Klassisk/ukjent: CyberChef Magic, dcode.fr Cipher Identifier, quipqiup.</li>
+    <li>AES-feller: ECB lekker mønstre, CBC bit-flipping, gjentatt nonce (CTR/GCM) dødelig.</li>
+    <li><code>xortool -c 00 fil.bin</code> for XOR med lengre nøkkel enn én byte.</li>
+    <li>bkcrack: known-plaintext mot gammel ZipCrypto (ca. 12 kjente byte).</li>
+    <li>hashcat maske: <code>-a 3 ?u?l?l?l?l?d?d</code>. Moduser: NetNTLMv2 5600, Kerberos TGS 13100, AS-REP 18200, KeePass 13400.</li>
+  </ul>
+</section>
+
+<section class="card wide" data-cat="web">
+  <h2>Web: moderne mønstre</h2>
+  <ul>
+    <li><strong>Oppdagelse:</strong> ffuf/feroxbuster med SecLists.</li>
+    <li><strong>SSTI:</strong> send <code>{% raw %}{{7*7}}{% endraw %}</code>; gir det 49, test videre mot RCE (SSTImap). Vanlig i Flask.</li>
+    <li><strong>SSRF:</strong> en parameter henter en URL → pek mot <code>http://127.0.0.1</code> eller <code>http://169.254.169.254</code> (sky-metadata).</li>
+    <li><strong>JWT:</strong> jwt_tool; alg none, svak HMAC (<code>hashcat -m 16500</code>), kid-sti-traversal.</li>
+    <li><strong>NoSQL:</strong> operator som <code>$ne</code>/<code>$gt</code> i JSON-login mot MongoDB.</li>
+    <li><strong>Deserialisering:</strong> pickle / PHP O-strenger / Java ysoserial / Node — mistenk en base64-blob tilbake til serveren.</li>
+    <li><strong>Prototype pollution:</strong> <code>__proto__</code> i JSON mot Node.</li>
+    <li><strong>GraphQL:</strong> introspeksjon → felter uten tilgangskontroll.</li>
+    <li>Les kildekoden når du får den (app.py/index.js) og se sjekken du skal omgå.</li>
+  </ul>
+</section>
+
+<section class="card wide" data-cat="reversing">
+  <h2>Pwn: ret2libc og mer</h2>
+  <ul>
+    <li><strong>pwninit:</strong> fikser binær + libc + loader så lokal kjøring matcher serveren.</li>
+    <li><strong>ret2libc:</strong> NX på → lekk en libc-adresse (kall puts på puts i GOT), regn ut libc-basen, hopp til system med /bin/sh.</li>
+    <li><strong>one_gadget:</strong> <code>one_gadget libc.so.6</code> gir én adresse som spawner shell; libc.blukat.me finner versjon fra noen leaket byte.</li>
+    <li><strong>Format string:</strong> <code>%n</code> skriver til minne (GOT-overskriving), ikke bare <code>%p</code>.</li>
+    <li>ret2csu / syscall-ROP når libc ikke er gitt.</li>
+    <li><strong>angr</strong> for symbolsk eksekvering (finn input som gir riktig gren). Stripped Go/Rust: GoReSym.</li>
+  </ul>
+</section>
+
+<section class="card wide" data-cat="other">
+  <h2>Windows / Active Directory og privesc</h2>
+  <p class="muted">Standard CTF/lab-pensum (boot2root).</p>
+  <ul>
+    <li><strong>Enum:</strong> enum4linux-ng, ldapsearch, BloodHound (SharpHound/bloodhound-python) for angrepsstier.</li>
+    <li><strong>impacket:</strong> GetNPUsers.py (AS-REP), GetUserSPNs.py (Kerberoast → <code>hashcat -m 13100</code>), secretsdump.py, psexec.py/wmiexec.py.</li>
+    <li><strong>Pass-the-hash:</strong> <code>-hashes :nt</code> (impacket) eller <code>evil-winrm -H hash</code>.</li>
+    <li><strong>SeImpersonate → SYSTEM:</strong> PrintSpoofer, GodPotato (nyere enn Juicy/Rotten).</li>
+    <li><strong>Lokal:</strong> winPEASx64, unquoted service paths, AlwaysInstallElevated, svake tjeneste-ACL-er (accesschk).</li>
+    <li><strong>AD CS:</strong> certipy (ESC1–ESC8).</li>
+  </ul>
+</section>
+
 </div>
 <p class="muted" id="methodology-empty" hidden>Ingen kort matcher filteret.</p>
 
