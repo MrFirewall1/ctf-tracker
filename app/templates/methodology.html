@@ -21,6 +21,7 @@
 
 <div class="grid" id="methodology-cards">
 
+<!-- ===================== GENERELT ===================== -->
 <section class="card wide" data-cat="generelt">
   <h2>Hurtig-triage: signal til kategori</h2>
   <table>
@@ -58,34 +59,54 @@
 <section class="card wide" data-cat="generelt">
   <h2>Ressurser</h2>
   <table>
-    <thead><tr><th>Ressurs</th><th>Hva</th><th>Lenke</th></tr></thead>
+    <thead><tr><th>Ressurs</th><th>Hva</th><th>Lenke</th><th>Eksempel på bruk</th></tr></thead>
     <tbody>
-      <tr><td>HackTricks</td><td>Oppskriftsbok for pentest/CTF</td><td><a href="https://book.hacktricks.xyz" target="_blank" rel="noopener noreferrer">book.hacktricks.xyz</a></td></tr>
-      <tr><td>GTFOBins</td><td>Unix-binaries for privesc</td><td><a href="https://gtfobins.github.io" target="_blank" rel="noopener noreferrer">gtfobins.github.io</a></td></tr>
-      <tr><td>LOLBAS</td><td>Windows-binaries</td><td><a href="https://lolbas-project.github.io" target="_blank" rel="noopener noreferrer">lolbas-project.github.io</a></td></tr>
-      <tr><td>CyberChef</td><td>Koding/dekoding/krypto</td><td><a href="https://gchq.github.io/CyberChef" target="_blank" rel="noopener noreferrer">gchq.github.io/CyberChef</a></td></tr>
-      <tr><td>Aperisolve</td><td>Bilde-steganografi</td><td><a href="https://aperisolve.com" target="_blank" rel="noopener noreferrer">aperisolve.com</a></td></tr>
-      <tr><td>dcode.fr</td><td>Klassiske chiffer</td><td><a href="https://www.dcode.fr" target="_blank" rel="noopener noreferrer">dcode.fr</a></td></tr>
-      <tr><td>pwntools</td><td>Pwn-rammeverk</td><td><a href="https://docs.pwntools.com" target="_blank" rel="noopener noreferrer">docs.pwntools.com</a></td></tr>
-      <tr><td>Volatility 3</td><td>Minneforensikk</td><td><a href="https://github.com/volatilityfoundation/volatility3" target="_blank" rel="noopener noreferrer">volatilityfoundation</a></td></tr>
-      <tr><td>CrackStation</td><td>Hash-oppslag</td><td><a href="https://crackstation.net" target="_blank" rel="noopener noreferrer">crackstation.net</a></td></tr>
+      <tr><td>HackTricks</td><td>Oppskriftsbok for pentest/CTF</td><td><a href="https://book.hacktricks.xyz" target="_blank" rel="noopener noreferrer">book.hacktricks.xyz</a></td><td>Søk teknikken, f.eks. «LFI» eller «Kerberoast»</td></tr>
+      <tr><td>GTFOBins</td><td>Unix-binaries for privesc</td><td><a href="https://gtfobins.github.io" target="_blank" rel="noopener noreferrer">gtfobins.github.io</a></td><td>Slå opp binær fra <code>sudo -l</code>, f.eks. vim → shell</td></tr>
+      <tr><td>LOLBAS</td><td>Windows-binaries</td><td><a href="https://lolbas-project.github.io" target="_blank" rel="noopener noreferrer">lolbas-project.github.io</a></td><td>Slå opp f.eks. certutil for nedlasting/exec</td></tr>
+      <tr><td>CyberChef</td><td>Koding/dekoding/krypto</td><td><a href="https://gchq.github.io/CyberChef" target="_blank" rel="noopener noreferrer">gchq.github.io/CyberChef</a></td><td>Lim inn teksten, kjør «Magic»</td></tr>
+      <tr><td>Aperisolve</td><td>Bilde-steganografi</td><td><a href="https://aperisolve.com" target="_blank" rel="noopener noreferrer">aperisolve.com</a></td><td>Dra bildet inn, les alle lag på én gang</td></tr>
+      <tr><td>dcode.fr</td><td>Klassiske chiffer</td><td><a href="https://www.dcode.fr" target="_blank" rel="noopener noreferrer">dcode.fr</a></td><td>Lim inn chiffertekst, bruk «Cipher Identifier»</td></tr>
+      <tr><td>pwntools</td><td>Pwn-rammeverk</td><td><a href="https://docs.pwntools.com" target="_blank" rel="noopener noreferrer">docs.pwntools.com</a></td><td><code>from pwn import *; p = remote(host, port)</code></td></tr>
+      <tr><td>Volatility 3</td><td>Minneforensikk</td><td><a href="https://github.com/volatilityfoundation/volatility3" target="_blank" rel="noopener noreferrer">volatilityfoundation</a></td><td><code>vol -f dump.raw windows.pstree</code></td></tr>
+      <tr><td>CrackStation</td><td>Hash-oppslag</td><td><a href="https://crackstation.net" target="_blank" rel="noopener noreferrer">crackstation.net</a></td><td>Lim inn hash, søk mot ordbok</td></tr>
     </tbody>
   </table>
 </section>
 
+<section class="card wide" data-cat="generelt">
+  <h2>Topp 10 hull (oversikt)</h2>
+  <table>
+    <thead><tr><th>#</th><th>Hull</th><th>Eksempel på bruk</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>tshark-uttrekk fra ICS-PCAP</td><td><code>tshark -T fields -e modbus.func_code -e modbus.regval_uint16</code></td></tr>
+      <tr><td>2</td><td>Dekoding av registerverdier</td><td>bytes(vals), struct, bit-til-byte, matplotlib</td></tr>
+      <tr><td>3</td><td>Modbus-adressering og retning</td><td>filtrer <code>tcp.dstport==502</code> og <code>func_code==16</code></td></tr>
+      <tr><td>4</td><td>Live-snakk med PLS</td><td>pymodbus, python-snap7, modbus-cli</td></tr>
+      <tr><td>5</td><td>IEC 104 og IEC 61850 (GOOSE/MMS)</td><td>filtre iec60870_104, goose, mms</td></tr>
+      <tr><td>6</td><td>Lese/simulere PLS-logikk (ST)</td><td>map %QX til coil, simuler i Python</td></tr>
+      <tr><td>7</td><td>PCAP-reparasjon og statistikk</td><td>pcapfix, editcap, tshark -z io,phs</td></tr>
+      <tr><td>8</td><td>Windows-logger (EVTX) og DFIR</td><td>EvtxECmd, Hayabusa, Chainsaw</td></tr>
+      <tr><td>9</td><td>ZIP known-plaintext og stegseek</td><td>bkcrack, stegseek</td></tr>
+      <tr><td>10</td><td>Moderne web og AD</td><td>ffuf, jwt_tool, SSTImap; BloodHound, impacket</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ===================== PCAP / ICS ===================== -->
 <section class="card wide" data-cat="pcap_ics">
   <h2>PCAP / ICS: oversikt og protokoller</h2>
   <p>Industriell trafikkanalyse av styresystemer (PLS, RTU, HMI, SCADA). Finn baselinen (normal polling), let etter avviket. Angrepene er ofte enkle (replay, command injection) — det vanskelige er å forstå protokollen.</p>
   <table>
-    <thead><tr><th>Protokoll</th><th>Port</th><th>Wireshark-filter</th></tr></thead>
+    <thead><tr><th>Protokoll</th><th>Port</th><th>Wireshark-filter</th><th>Eksempel på bruk</th></tr></thead>
     <tbody>
-      <tr><td>Modbus/TCP</td><td>502</td><td><code>modbus</code></td></tr>
-      <tr><td>DNP3</td><td>20000</td><td><code>dnp3</code></td></tr>
-      <tr><td>S7comm (Siemens)</td><td>102</td><td><code>s7comm</code></td></tr>
-      <tr><td>EtherNet/IP + CIP</td><td>44818</td><td><code>enip</code> / <code>cip</code></td></tr>
-      <tr><td>MMS (IEC 61850)</td><td>102</td><td><code>mms</code></td></tr>
-      <tr><td>OPC UA</td><td>4840</td><td><code>opcua</code></td></tr>
-      <tr><td>BACnet</td><td>47808/UDP</td><td><code>bacnet</code></td></tr>
+      <tr><td>Modbus/TCP</td><td>502</td><td><code>modbus</code></td><td><code>tshark -r f.pcap -Y modbus -T fields -e modbus.func_code</code></td></tr>
+      <tr><td>DNP3</td><td>20000</td><td><code>dnp3</code></td><td><code>tshark -r f.pcap -Y dnp3</code></td></tr>
+      <tr><td>S7comm (Siemens)</td><td>102</td><td><code>s7comm</code></td><td><code>tshark -r f.pcap -Y s7comm</code></td></tr>
+      <tr><td>EtherNet/IP + CIP</td><td>44818</td><td><code>enip</code> / <code>cip</code></td><td><code>tshark -r f.pcap -Y cip</code></td></tr>
+      <tr><td>MMS (IEC 61850)</td><td>102</td><td><code>mms</code></td><td><code>tshark -r f.pcap -Y mms</code></td></tr>
+      <tr><td>OPC UA</td><td>4840</td><td><code>opcua</code></td><td><code>tshark -r f.pcap -Y opcua</code></td></tr>
+      <tr><td>BACnet</td><td>47808/UDP</td><td><code>bacnet</code></td><td><code>tshark -r f.pcap -Y bacnet</code></td></tr>
     </tbody>
   </table>
   <div class="startbox"><strong>Fire oppgavetyper</strong>
@@ -126,117 +147,6 @@
   <p class="muted">Verktøy: Wireshark/tshark, pymodbus, Scapy, binwalk, Ghidra, Saleae Logic.</p>
 </section>
 
-<section class="card wide" data-cat="web">
-  <h2>Web</h2>
-  <table>
-    <thead><tr><th>Sårbarhet</th><th>Tegn</th><th>Prøv</th></tr></thead>
-    <tbody>
-      <tr><td>LFI</td><td>fil lastes via parameter</td><td><code>?page=../../../../etc/passwd</code> ; <code>php://filter/convert.base64-encode/resource=index.php</code></td></tr>
-      <tr><td>SQL-injection</td><td>apostrof gir feil</td><td><code>' OR 1=1 -- </code></td></tr>
-      <tr><td>IDOR</td><td>id i URL</td><td>bytt <code>id=1</code> til <code>id=2</code></td></tr>
-      <tr><td>Command injection</td><td>felt kjører kommando</td><td><code>; id</code> (eller pipe til <code>whoami</code>)</td></tr>
-    </tbody>
-  </table>
-  <div class="startbox"><strong>Steg</strong>
-    <p>Kildekode + Network/Storage, så list alle input (skjema, URL, cookies, headere), så Burp intercept/Repeater og test ett om gangen. Alt klienten sender kan forfalskes.</p></div>
-</section>
-
-<section class="card wide" data-cat="crypto">
-  <h2>Krypto</h2>
-  <div class="startbox"><strong>Steg</strong>
-    <p>Identifiser format (hex/base64/base32), så CyberChef «Magic», så spør hva som er feil i BRUKEN, ikke algoritmen.</p></div>
-  <ul>
-    <li><strong>XOR:</strong> padding med nuller gir at nøkkelen lyser gjennom; kjent tekst gir kjent XOR ciphertext = nøkkel.</li>
-    <li><strong>Known-plaintext/ransomware:</strong> lag fil med kjent innhold av samme type, finn nøkkelen, dekrypter målfilen.</li>
-    <li><strong>RSA med svake parametere:</strong> RsaCtfTool. <strong>Klassiske chiffer:</strong> dcode.fr.</li>
-  </ul>
-  <p class="muted">Verktøy: CyberChef, pycryptodome, hashcat/john.</p>
-</section>
-
-<section class="card wide" data-cat="reversing">
-  <h2>Reverse engineering og pwn</h2>
-  <table>
-    <thead><tr><th>Type</th><th>Verktøy</th></tr></thead>
-    <tbody>
-      <tr><td>Statisk</td><td>Ghidra, IDA, objdump</td></tr>
-      <tr><td>Dynamisk</td><td>gdb (pwndbg/GEF), x64dbg</td></tr>
-      <tr><td>.NET / Java / pyc</td><td>dnSpy, jadx, decompyle3</td></tr>
-      <tr><td>Pakket (UPX)</td><td><code>upx -d</code></td></tr>
-      <tr><td>Trace</td><td>ltrace, strace</td></tr>
-    </tbody>
-  </table>
-  <div class="startbox"><strong>Steg</strong>
-    <p>file/strings (i isolert VM), så checksec, så finn main og sjekken i Ghidra, så les verdiene i gdb, og jobb bakover fra sammenligningen.</p></div>
-  <p><strong>Pwn:</strong> buffer overflow, finn offset med <code>cyclic</code>, overskriv returadresse med pwntools (<code>p32</code>/<code>p64</code>).</p>
-</section>
-
-<section class="card wide" data-cat="forensics">
-  <h2>Forensics og steg</h2>
-  <h3>Magiske tall (hex)</h3>
-  <table>
-    <thead><tr><th>Type</th><th>Hex</th></tr></thead>
-    <tbody>
-      <tr><td>PNG</td><td><code>89 50 4E 47</code></td></tr>
-      <tr><td>JPG</td><td><code>FF D8 FF</code></td></tr>
-      <tr><td>GIF</td><td><code>47 49 46 38</code></td></tr>
-      <tr><td>PDF</td><td><code>25 50 44 46</code></td></tr>
-      <tr><td>ZIP/Office</td><td><code>50 4B 03 04</code></td></tr>
-      <tr><td>ELF</td><td><code>7F 45 4C 46</code></td></tr>
-      <tr><td>PE (exe)</td><td><code>4D 5A</code></td></tr>
-      <tr><td>gzip</td><td><code>1F 8B</code></td></tr>
-    </tbody>
-  </table>
-  <div class="startbox"><strong>Steg</strong>
-    <p>Hash, så file/strings/exiftool, så binwalk (<code>-e</code>), og reparer feil header med xxd.</p></div>
-  <ul>
-    <li><strong>Bilder:</strong> Aperisolve, zsteg, steghide, stegsolve.</li>
-    <li><strong>Lyd:</strong> spektrogram i Audacity/Sonic Visualiser, sjekk kanaler.</li>
-    <li><strong>Minne:</strong> Volatility 3 (pslist, pstree, netscan, cmdline, dumpfiles).</li>
-  </ul>
-</section>
-
-<section class="card wide" data-cat="other">
-  <h2>Annet: passord, OSINT, privesc</h2>
-  <h3>Passord/hash</h3>
-  <table>
-    <thead><tr><th>Modus (hashcat -m)</th><th>Hash</th></tr></thead>
-    <tbody>
-      <tr><td><code>0</code></td><td>MD5</td></tr>
-      <tr><td><code>100</code></td><td>SHA1</td></tr>
-      <tr><td><code>1400</code></td><td>SHA256</td></tr>
-      <tr><td><code>1800</code></td><td>sha512crypt</td></tr>
-      <tr><td><code>3200</code></td><td>bcrypt</td></tr>
-      <tr><td><code>22000</code></td><td>WPA</td></tr>
-    </tbody>
-  </table>
-  <div class="startbox"><strong>Steg</strong>
-    <p>hashid, så *2john (zip2john, ssh2john), så rockyou + best64.rule (hashcat/john).</p></div>
-  <ul>
-    <li><strong>OSINT:</strong> exiftool (GPS), reverse image search (Yandex/Lens), Sherlock (brukernavn), Wayback Machine.</li>
-    <li><strong>Privesc:</strong> <code>sudo -l</code> og SUID (<code>find / -perm -4000</code>), så slå opp på GTFOBins; linpeas/winpeas.</li>
-    <li><strong>Jail:</strong> omgå blacklists med <code>__import__</code>/<code>getattr</code>.</li>
-  </ul>
-</section>
-
-<section class="card wide" data-cat="generelt">
-  <h2>Topp 10 hull (oversikt)</h2>
-  <table>
-    <thead><tr><th>#</th><th>Hull</th><th>Første grep</th></tr></thead>
-    <tbody>
-      <tr><td>1</td><td>tshark-uttrekk fra ICS-PCAP</td><td><code>tshark -T fields -e modbus.func_code -e modbus.regval_uint16</code></td></tr>
-      <tr><td>2</td><td>Dekoding av registerverdier</td><td>bytes(vals), struct, bit-til-byte, matplotlib</td></tr>
-      <tr><td>3</td><td>Modbus-adressering og retning</td><td>filtrer <code>tcp.dstport==502</code> og <code>func_code==16</code></td></tr>
-      <tr><td>4</td><td>Live-snakk med PLS</td><td>pymodbus, python-snap7, modbus-cli</td></tr>
-      <tr><td>5</td><td>IEC 104 og IEC 61850 (GOOSE/MMS)</td><td>filtre iec60870_104, goose, mms</td></tr>
-      <tr><td>6</td><td>Lese/simulere PLS-logikk (ST)</td><td>map %QX til coil, simuler i Python</td></tr>
-      <tr><td>7</td><td>PCAP-reparasjon og statistikk</td><td>pcapfix, editcap, tshark -z io,phs</td></tr>
-      <tr><td>8</td><td>Windows-logger (EVTX) og DFIR</td><td>EvtxECmd, Hayabusa, Chainsaw</td></tr>
-      <tr><td>9</td><td>ZIP known-plaintext og stegseek</td><td>bkcrack, stegseek</td></tr>
-      <tr><td>10</td><td>Moderne web og AD</td><td>ffuf, jwt_tool, SSTImap; BloodHound, impacket</td></tr>
-    </tbody>
-  </table>
-</section>
-
 <section class="card wide" data-cat="pcap_ics">
   <h2>PCAP / ICS: tshark-uttrekk og registerdekoding</h2>
   <p>Writeups løser Modbus-oppgaver med tshark-uttrekk og verdidekoding, ikke bare Wireshark-filtre.</p>
@@ -248,7 +158,7 @@
     <li>Ikke-standard port: <code>tshark -d tcp.port==5020,mbtcp</code>.</li>
   </ul>
   <table>
-    <thead><tr><th>Mønster</th><th>Kjennetegn</th><th>Dekoding</th></tr></thead>
+    <thead><tr><th>Mønster</th><th>Kjennetegn</th><th>Eksempel på bruk</th></tr></thead>
     <tbody>
       <tr><td>Ett tegn per register</td><td>verdier 32–126</td><td><code>bytes(vals)</code></td></tr>
       <tr><td>To tegn per register</td><td>verdier rundt 0x4142</td><td><code>v.to_bytes(2,'big')</code>, prøv også little</td></tr>
@@ -276,13 +186,13 @@
     <li><strong>Node-RED/HMI:</strong> sjekk port 1880 og 8080; OpenPLC default openplc/openplc.</li>
   </ul>
   <table>
-    <thead><tr><th>Protokoll</th><th>Se etter</th><th>Filter</th></tr></thead>
+    <thead><tr><th>Protokoll</th><th>Se etter</th><th>Filter</th><th>Eksempel på bruk</th></tr></thead>
     <tbody>
-      <tr><td>DNP3 (20000)</td><td>FC3 Select, 4 Operate, 5 Direct Operate, 13/14 Restart</td><td><code>dnp3.al.func == 5</code></td></tr>
-      <tr><td>IEC 60870-5-104 (2404)</td><td>ASDU-type, IOA, select før execute, replay</td><td><code>iec60870_104</code></td></tr>
-      <tr><td>IEC 61850 GOOSE</td><td>Lag 2 (EtherType 0x88B8); hopp i stNum/sqNum = replay</td><td><code>goose</code></td></tr>
-      <tr><td>IEC 61850 MMS (102)</td><td>datapunkter som XCBR1.Pos.Oper.ctlVal</td><td><code>mms</code></td></tr>
-      <tr><td>S7comm / S7comm-plus (102)</td><td>les/skriv minne, CPU-info, klokke</td><td><code>s7comm</code></td></tr>
+      <tr><td>DNP3 (20000)</td><td>FC3 Select, 4 Operate, 5 Direct Operate, 13/14 Restart</td><td><code>dnp3.al.func == 5</code></td><td><code>tshark -Y 'dnp3.al.func==5'</code></td></tr>
+      <tr><td>IEC 60870-5-104 (2404)</td><td>ASDU-type, IOA, select før execute, replay</td><td><code>iec60870_104</code></td><td><code>tshark -Y iec60870_104</code></td></tr>
+      <tr><td>IEC 61850 GOOSE</td><td>Lag 2 (EtherType 0x88B8); hopp i stNum/sqNum = replay</td><td><code>goose</code></td><td><code>tshark -Y goose -T fields -e goose.stNum</code></td></tr>
+      <tr><td>IEC 61850 MMS (102)</td><td>datapunkter som XCBR1.Pos.Oper.ctlVal</td><td><code>mms</code></td><td><code>tshark -Y mms</code></td></tr>
+      <tr><td>S7comm / S7comm-plus (102)</td><td>les/skriv minne, CPU-info, klokke</td><td><code>s7comm</code></td><td><code>tshark -Y s7comm</code></td></tr>
     </tbody>
   </table>
   <ul>
@@ -293,10 +203,134 @@
   </ul>
 </section>
 
+<!-- ===================== WEB ===================== -->
+<section class="card wide" data-cat="web">
+  <h2>Web</h2>
+  <table>
+    <thead><tr><th>Sårbarhet</th><th>Tegn</th><th>Eksempel på bruk</th></tr></thead>
+    <tbody>
+      <tr><td>LFI</td><td>fil lastes via parameter</td><td><code>?page=../../../../etc/passwd</code> ; <code>php://filter/convert.base64-encode/resource=index.php</code></td></tr>
+      <tr><td>SQL-injection</td><td>apostrof gir feil</td><td><code>' OR 1=1 -- </code></td></tr>
+      <tr><td>IDOR</td><td>id i URL</td><td>bytt <code>id=1</code> til <code>id=2</code></td></tr>
+      <tr><td>Command injection</td><td>felt kjører kommando</td><td><code>; id</code> (eller pipe til <code>whoami</code>)</td></tr>
+    </tbody>
+  </table>
+  <div class="startbox"><strong>Steg</strong>
+    <p>Kildekode + Network/Storage, så list alle input (skjema, URL, cookies, headere), så Burp intercept/Repeater og test ett om gangen. Alt klienten sender kan forfalskes.</p></div>
+</section>
+
+<section class="card wide" data-cat="web">
+  <h2>Web: moderne mønstre</h2>
+  <ul>
+    <li><strong>Oppdagelse:</strong> ffuf/feroxbuster med SecLists.</li>
+    <li><strong>SSTI:</strong> send <code>{% raw %}{{7*7}}{% endraw %}</code>; gir det 49, test videre mot RCE (SSTImap). Vanlig i Flask.</li>
+    <li><strong>SSRF:</strong> en parameter henter en URL → pek mot <code>http://127.0.0.1</code> eller <code>http://169.254.169.254</code> (sky-metadata).</li>
+    <li><strong>JWT:</strong> jwt_tool; alg none, svak HMAC (<code>hashcat -m 16500</code>), kid-sti-traversal.</li>
+    <li><strong>NoSQL:</strong> operator som <code>$ne</code>/<code>$gt</code> i JSON-login mot MongoDB.</li>
+    <li><strong>Deserialisering:</strong> pickle / PHP O-strenger / Java ysoserial / Node — mistenk en base64-blob tilbake til serveren.</li>
+    <li><strong>Prototype pollution:</strong> <code>__proto__</code> i JSON mot Node.</li>
+    <li><strong>GraphQL:</strong> introspeksjon → felter uten tilgangskontroll.</li>
+    <li>Les kildekoden når du får den (app.py/index.js) og se sjekken du skal omgå.</li>
+  </ul>
+</section>
+
+<!-- ===================== KRYPTO ===================== -->
+<section class="card wide" data-cat="crypto">
+  <h2>Krypto</h2>
+  <div class="startbox"><strong>Steg</strong>
+    <p>Identifiser format (hex/base64/base32), så CyberChef «Magic», så spør hva som er feil i BRUKEN, ikke algoritmen.</p></div>
+  <ul>
+    <li><strong>XOR:</strong> padding med nuller gir at nøkkelen lyser gjennom; kjent tekst gir kjent XOR ciphertext = nøkkel.</li>
+    <li><strong>Known-plaintext/ransomware:</strong> lag fil med kjent innhold av samme type, finn nøkkelen, dekrypter målfilen.</li>
+    <li><strong>RSA med svake parametere:</strong> RsaCtfTool. <strong>Klassiske chiffer:</strong> dcode.fr.</li>
+  </ul>
+  <p class="muted">Verktøy: CyberChef, pycryptodome, hashcat/john.</p>
+</section>
+
+<section class="card wide" data-cat="crypto">
+  <h2>Krypto: RSA-angrep og mer</h2>
+  <p>Prøv <code>RsaCtfTool --publickey key.pem --private</code> først, så riktig angrep manuelt:</p>
+  <table>
+    <thead><tr><th>Signal</th><th>Angrep</th><th>Eksempel på bruk</th></tr></thead>
+    <tbody>
+      <tr><td>Liten n (under ca. 300 siffer)</td><td>faktoriser direkte</td><td>søk n på factordb.com; <code>sympy.factorint(n)</code></td></tr>
+      <tr><td>p og q ligger nær hverandre</td><td>Fermat</td><td><code>RsaCtfTool --publickey k.pem --attack fermat</code></td></tr>
+      <tr><td>Liten e (3), liten melding</td><td>ta e-te rot av c</td><td><code>gmpy2.iroot(c, 3)</code></td></tr>
+      <tr><td>Liten e, samme melding til flere</td><td>Håstad broadcast</td><td>CRT over (c_i, n_i), så <code>iroot</code></td></tr>
+      <tr><td>Stor e (nær n)</td><td>Wiener (liten d)</td><td><code>RsaCtfTool --attack wiener</code>, owiener</td></tr>
+      <tr><td>Samme n, to e-er</td><td>common modulus</td><td><code>gmpy2.gcdext(e1, e2)</code>, kombiner c1/c2</td></tr>
+      <tr><td>Kjenner deler av p</td><td>Coppersmith</td><td><code>small_roots(...)</code> i SageMath</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li>Klassisk/ukjent: CyberChef Magic, dcode.fr Cipher Identifier, quipqiup.</li>
+    <li>AES-feller: ECB lekker mønstre, CBC bit-flipping, gjentatt nonce (CTR/GCM) dødelig.</li>
+    <li><code>xortool -c 00 fil.bin</code> for XOR med lengre nøkkel enn én byte.</li>
+    <li>bkcrack: known-plaintext mot gammel ZipCrypto (ca. 12 kjente byte).</li>
+    <li>hashcat maske: <code>-a 3 ?u?l?l?l?l?d?d</code>. Moduser: NetNTLMv2 5600, Kerberos TGS 13100, AS-REP 18200, KeePass 13400.</li>
+  </ul>
+</section>
+
+<!-- ===================== REVERSING ===================== -->
+<section class="card wide" data-cat="reversing">
+  <h2>Reverse engineering og pwn</h2>
+  <table>
+    <thead><tr><th>Type</th><th>Verktøy</th><th>Eksempel på bruk</th></tr></thead>
+    <tbody>
+      <tr><td>Statisk</td><td>Ghidra, IDA, objdump</td><td><code>objdump -d bin | less</code></td></tr>
+      <tr><td>Dynamisk</td><td>gdb (pwndbg/GEF), x64dbg</td><td><code>gdb ./bin</code>, så <code>b main</code> og <code>run</code></td></tr>
+      <tr><td>.NET / Java / pyc</td><td>dnSpy, jadx, decompyle3</td><td><code>jadx app.apk</code> / <code>decompyle3 f.pyc</code></td></tr>
+      <tr><td>Pakket (UPX)</td><td><code>upx -d</code></td><td><code>upx -d bin</code></td></tr>
+      <tr><td>Trace</td><td>ltrace, strace</td><td><code>ltrace ./bin</code> / <code>strace ./bin</code></td></tr>
+    </tbody>
+  </table>
+  <div class="startbox"><strong>Steg</strong>
+    <p>file/strings (i isolert VM), så checksec, så finn main og sjekken i Ghidra, så les verdiene i gdb, og jobb bakover fra sammenligningen.</p></div>
+  <p><strong>Pwn:</strong> buffer overflow, finn offset med <code>cyclic</code>, overskriv returadresse med pwntools (<code>p32</code>/<code>p64</code>).</p>
+</section>
+
+<section class="card wide" data-cat="reversing">
+  <h2>Pwn: ret2libc og mer</h2>
+  <ul>
+    <li><strong>pwninit:</strong> fikser binær + libc + loader så lokal kjøring matcher serveren.</li>
+    <li><strong>ret2libc:</strong> NX på → lekk en libc-adresse (kall puts på puts i GOT), regn ut libc-basen, hopp til system med /bin/sh.</li>
+    <li><strong>one_gadget:</strong> <code>one_gadget libc.so.6</code> gir én adresse som spawner shell; libc.blukat.me finner versjon fra noen leaket byte.</li>
+    <li><strong>Format string:</strong> <code>%n</code> skriver til minne (GOT-overskriving), ikke bare <code>%p</code>.</li>
+    <li>ret2csu / syscall-ROP når libc ikke er gitt.</li>
+    <li><strong>angr</strong> for symbolsk eksekvering (finn input som gir riktig gren). Stripped Go/Rust: GoReSym.</li>
+  </ul>
+</section>
+
+<!-- ===================== FORENSICS ===================== -->
+<section class="card wide" data-cat="forensics">
+  <h2>Forensics og steg</h2>
+  <h3>Magiske tall (hex)</h3>
+  <table>
+    <thead><tr><th>Type</th><th>Hex</th><th>Eksempel på bruk</th></tr></thead>
+    <tbody>
+      <tr><td>PNG</td><td><code>89 50 4E 47</code></td><td>etterfulgt av <code>0D 0A 1A 0A</code>; fiks IHDR hvis avkuttet</td></tr>
+      <tr><td>JPG</td><td><code>FF D8 FF</code></td><td>skal slutte på <code>FF D9</code></td></tr>
+      <tr><td>GIF</td><td><code>47 49 46 38</code></td><td>«GIF8» i ASCII</td></tr>
+      <tr><td>PDF</td><td><code>25 50 44 46</code></td><td>«%PDF»</td></tr>
+      <tr><td>ZIP/Office</td><td><code>50 4B 03 04</code></td><td>«PK»; docx/xlsx/jar er zip (<code>unzip -l</code>)</td></tr>
+      <tr><td>ELF</td><td><code>7F 45 4C 46</code></td><td>Linux-binær (<code>file</code> / Ghidra)</td></tr>
+      <tr><td>PE (exe)</td><td><code>4D 5A</code></td><td>«MZ»; Windows exe</td></tr>
+      <tr><td>gzip</td><td><code>1F 8B</code></td><td><code>gunzip</code> / <code>zcat f.gz</code></td></tr>
+    </tbody>
+  </table>
+  <div class="startbox"><strong>Steg</strong>
+    <p>Hash, så file/strings/exiftool, så binwalk (<code>-e</code>), og reparer feil header med xxd.</p></div>
+  <ul>
+    <li><strong>Bilder:</strong> Aperisolve, zsteg, steghide, stegsolve.</li>
+    <li><strong>Lyd:</strong> spektrogram i Audacity/Sonic Visualiser, sjekk kanaler.</li>
+    <li><strong>Minne:</strong> Volatility 3 (pslist, pstree, netscan, cmdline, dumpfiles).</li>
+  </ul>
+</section>
+
 <section class="card wide" data-cat="forensics">
   <h2>Forensics: bildereparasjon, minne og Windows-logger (DFIR)</h2>
   <table>
-    <thead><tr><th>Teknikk</th><th>Når</th><th>Eksempel</th></tr></thead>
+    <thead><tr><th>Teknikk</th><th>Når</th><th>Eksempel på bruk</th></tr></thead>
     <tbody>
       <tr><td>pngcheck og IHDR-fiks</td><td>PNG åpner ikke / avkuttet</td><td><code>pngcheck -v bilde.png</code>; endre høyden i IHDR + ny CRC</td></tr>
       <tr><td>stegseek</td><td>steghide-JPG, ukjent passord</td><td><code>stegseek bilde.jpg rockyou.txt</code></td></tr>
@@ -318,7 +352,7 @@
 <section class="card wide" data-cat="forensics">
   <h2>Nettverk / PCAP (ikke-ICS)</h2>
   <table>
-    <thead><tr><th>Teknikk</th><th>Når</th><th>Eksempel</th></tr></thead>
+    <thead><tr><th>Teknikk</th><th>Når</th><th>Eksempel på bruk</th></tr></thead>
     <tbody>
       <tr><td>Statistikk først</td><td>hver pcap</td><td>Protocol Hierarchy, Conversations, Endpoints</td></tr>
       <tr><td>Eksporter filer</td><td>HTTP/SMB/FTP</td><td>File → Export Objects; <code>tshark --export-objects http,ut/</code></td></tr>
@@ -334,54 +368,27 @@
   <p class="muted">tshark til uttrekk (sort, uniq, grep, Python), Wireshark-GUI til utforsking. Verktøy: NetworkMiner, Zeek.</p>
 </section>
 
-<section class="card wide" data-cat="crypto">
-  <h2>Krypto: RSA-angrep og mer</h2>
-  <p>Prøv <code>RsaCtfTool --publickey key.pem --private</code> først, så riktig angrep manuelt:</p>
+<!-- ===================== ANNET ===================== -->
+<section class="card wide" data-cat="other">
+  <h2>Annet: passord, OSINT, privesc</h2>
+  <h3>Passord/hash</h3>
   <table>
-    <thead><tr><th>Signal</th><th>Angrep</th><th>Verktøy</th></tr></thead>
+    <thead><tr><th>Modus (hashcat -m)</th><th>Hash</th><th>Eksempel på bruk</th></tr></thead>
     <tbody>
-      <tr><td>Liten n (under ca. 300 siffer)</td><td>faktoriser direkte</td><td>factordb.com, sympy.factorint</td></tr>
-      <tr><td>p og q ligger nær hverandre</td><td>Fermat</td><td>RsaCtfTool</td></tr>
-      <tr><td>Liten e (3), liten melding</td><td>ta e-te rot av c</td><td><code>gmpy2.iroot(c, 3)</code></td></tr>
-      <tr><td>Liten e, samme melding til flere</td><td>Håstad broadcast</td><td>CRT + rot</td></tr>
-      <tr><td>Stor e (nær n)</td><td>Wiener (liten d)</td><td>RsaCtfTool, owiener</td></tr>
-      <tr><td>Samme n, to e-er</td><td>common modulus</td><td>utvidet Euklid</td></tr>
-      <tr><td>Kjenner deler av p</td><td>Coppersmith</td><td>SageMath small_roots</td></tr>
+      <tr><td><code>0</code></td><td>MD5</td><td><code>hashcat -m 0 h.txt rockyou.txt</code></td></tr>
+      <tr><td><code>100</code></td><td>SHA1</td><td><code>hashcat -m 100 h.txt rockyou.txt</code></td></tr>
+      <tr><td><code>1400</code></td><td>SHA256</td><td><code>hashcat -m 1400 h.txt rockyou.txt</code></td></tr>
+      <tr><td><code>1800</code></td><td>sha512crypt</td><td><code>hashcat -m 1800 h.txt rockyou.txt</code></td></tr>
+      <tr><td><code>3200</code></td><td>bcrypt</td><td><code>hashcat -m 3200 h.txt rockyou.txt</code></td></tr>
+      <tr><td><code>22000</code></td><td>WPA</td><td><code>hashcat -m 22000 h.hc22000 rockyou.txt</code></td></tr>
     </tbody>
   </table>
+  <div class="startbox"><strong>Steg</strong>
+    <p>hashid, så *2john (zip2john, ssh2john), så rockyou + best64.rule (hashcat/john).</p></div>
   <ul>
-    <li>Klassisk/ukjent: CyberChef Magic, dcode.fr Cipher Identifier, quipqiup.</li>
-    <li>AES-feller: ECB lekker mønstre, CBC bit-flipping, gjentatt nonce (CTR/GCM) dødelig.</li>
-    <li><code>xortool -c 00 fil.bin</code> for XOR med lengre nøkkel enn én byte.</li>
-    <li>bkcrack: known-plaintext mot gammel ZipCrypto (ca. 12 kjente byte).</li>
-    <li>hashcat maske: <code>-a 3 ?u?l?l?l?l?d?d</code>. Moduser: NetNTLMv2 5600, Kerberos TGS 13100, AS-REP 18200, KeePass 13400.</li>
-  </ul>
-</section>
-
-<section class="card wide" data-cat="web">
-  <h2>Web: moderne mønstre</h2>
-  <ul>
-    <li><strong>Oppdagelse:</strong> ffuf/feroxbuster med SecLists.</li>
-    <li><strong>SSTI:</strong> send <code>{% raw %}{{7*7}}{% endraw %}</code>; gir det 49, test videre mot RCE (SSTImap). Vanlig i Flask.</li>
-    <li><strong>SSRF:</strong> en parameter henter en URL → pek mot <code>http://127.0.0.1</code> eller <code>http://169.254.169.254</code> (sky-metadata).</li>
-    <li><strong>JWT:</strong> jwt_tool; alg none, svak HMAC (<code>hashcat -m 16500</code>), kid-sti-traversal.</li>
-    <li><strong>NoSQL:</strong> operator som <code>$ne</code>/<code>$gt</code> i JSON-login mot MongoDB.</li>
-    <li><strong>Deserialisering:</strong> pickle / PHP O-strenger / Java ysoserial / Node — mistenk en base64-blob tilbake til serveren.</li>
-    <li><strong>Prototype pollution:</strong> <code>__proto__</code> i JSON mot Node.</li>
-    <li><strong>GraphQL:</strong> introspeksjon → felter uten tilgangskontroll.</li>
-    <li>Les kildekoden når du får den (app.py/index.js) og se sjekken du skal omgå.</li>
-  </ul>
-</section>
-
-<section class="card wide" data-cat="reversing">
-  <h2>Pwn: ret2libc og mer</h2>
-  <ul>
-    <li><strong>pwninit:</strong> fikser binær + libc + loader så lokal kjøring matcher serveren.</li>
-    <li><strong>ret2libc:</strong> NX på → lekk en libc-adresse (kall puts på puts i GOT), regn ut libc-basen, hopp til system med /bin/sh.</li>
-    <li><strong>one_gadget:</strong> <code>one_gadget libc.so.6</code> gir én adresse som spawner shell; libc.blukat.me finner versjon fra noen leaket byte.</li>
-    <li><strong>Format string:</strong> <code>%n</code> skriver til minne (GOT-overskriving), ikke bare <code>%p</code>.</li>
-    <li>ret2csu / syscall-ROP når libc ikke er gitt.</li>
-    <li><strong>angr</strong> for symbolsk eksekvering (finn input som gir riktig gren). Stripped Go/Rust: GoReSym.</li>
+    <li><strong>OSINT:</strong> exiftool (GPS), reverse image search (Yandex/Lens), Sherlock (brukernavn), Wayback Machine.</li>
+    <li><strong>Privesc:</strong> <code>sudo -l</code> og SUID (<code>find / -perm -4000</code>), så slå opp på GTFOBins; linpeas/winpeas.</li>
+    <li><strong>Jail:</strong> omgå blacklists med <code>__import__</code>/<code>getattr</code>.</li>
   </ul>
 </section>
 
